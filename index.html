@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <meta name="description" content="从使用指南开始，自由搭建多跨梁、比较内力图，一键播放杆件变形动画。" />
+    <meta
+      name="description"
+      content="从使用指南开始，自由搭建多跨梁并播放变形动画。全屏投影将杆系与变形放在左侧，右侧联动展示剪力、轴力和弯矩图。"
+    />
     <title>连续梁虚拟实验室 · 结构力学</title>
     <style>
       * {
@@ -830,28 +833,6 @@
       #drawer-back,
       [hidden] {
         display: none !important;
-      }
-      body.projection .tools,
-      body.projection .aside,
-      body.projection .mobile-tools,
-      body.projection .top [data-action='new'],
-      body.projection .top [data-action='generate'] {
-        display: none;
-      }
-      body.projection .workbench {
-        grid-template-columns: 1fr;
-      }
-      body.projection #canvas {
-        height: 31vh;
-      }
-      body.projection .result-svg {
-        height: 23vh;
-      }
-      body.projection .shell {
-        max-width: 1450px;
-      }
-      body.projection .reading b {
-        font-size: 18px;
       }
       @media (min-width: 1550px) {
         .workbench {
@@ -2145,6 +2126,554 @@
           forced-color-adjust: auto;
         }
       }
+
+      /* A dedicated classroom display. All four drawings use the same load and section. */
+      .guide-projection {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        margin: 10px 0 14px;
+        padding: 12px 16px;
+        text-align: left;
+        border: 1px solid #83b5ac;
+        border-radius: 13px;
+        color: #163e3a;
+        background: #e9f6f1;
+        box-shadow: 0 1px 3px #123b3510;
+        white-space: normal;
+      }
+      .guide-projection:hover:not(:disabled) {
+        background: #ddf1e9;
+        border-color: #398777;
+      }
+      .guide-project-layout {
+        display: grid;
+        place-items: center;
+        width: 72px;
+        flex: none;
+      }
+      .guide-project-layout svg {
+        width: 100%;
+        max-height: 42px;
+        fill: #fcfffd;
+        stroke: #408677;
+        stroke-width: 1.6;
+      }
+      .guide-project-layout path {
+        fill: none;
+        stroke: #285c53;
+        stroke-width: 1.8;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .guide-project-copy {
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+      }
+      .guide-project-copy strong {
+        font: 750 18px/1.4 var(--heading-font);
+        color: #174e44;
+      }
+      .guide-project-copy > span {
+        color: #365a53;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.5;
+      }
+      .guide-project-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        color: #155d4f;
+        font-weight: 750;
+      }
+      .guide-projection:disabled {
+        opacity: 0.64;
+      }
+      .top nav #projection-entry {
+        background: #235752;
+        color: #edfff7;
+        border: 1px solid #618c82;
+        font-weight: 680;
+      }
+      .top nav #projection-entry:hover:not(:disabled) {
+        background: #2a6861;
+      }
+      .projection-screen[hidden],
+      .projection-screen [hidden] {
+        display: none !important;
+      }
+      .sr-projection {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      body.projection {
+        overflow: hidden;
+      }
+      body.projection > .top,
+      body.projection > .shell,
+      body.projection > #drawer-back,
+      body.projection > #toast {
+        display: none !important;
+      }
+      .projection-screen {
+        --stage-gap: clamp(7px, 1vw, 20px);
+        --stage-radius: clamp(7px, 0.75vw, 16px);
+        --stage-line: #b8cbca;
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        outline: none;
+        color: #17323a;
+        background: #e2ebea;
+        padding: var(--stage-gap);
+        padding-top: max(var(--stage-gap), env(safe-area-inset-top));
+        padding-bottom: max(var(--stage-gap), env(safe-area-inset-bottom));
+        padding-left: max(var(--stage-gap), env(safe-area-inset-left));
+        padding-right: max(var(--stage-gap), env(safe-area-inset-right));
+      }
+      .projection-screen:fullscreen {
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .projection-screen:-webkit-full-screen {
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .projection-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.66fr) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: var(--stage-gap);
+        height: 100%;
+        min-height: 0;
+      }
+      .projection-main,
+      .stage-small {
+        position: relative;
+        display: grid;
+        margin: 0;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        background: white;
+        border: 1px solid var(--stage-line);
+        border-radius: var(--stage-radius);
+      }
+      .projection-main {
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      .stage-main-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: clamp(12px, 1.35vw, 26px) clamp(14px, 1.55vw, 30px);
+        color: #fff;
+        background: #173b40;
+      }
+      .stage-main-heading h2,
+      .stage-plot-heading h2 {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-weight: 730;
+        line-height: 1.22;
+      }
+      .stage-main-heading h2 {
+        color: #fff;
+        font-size: clamp(22px, 2.35vw, 44px);
+        letter-spacing: 0.03em;
+      }
+      .stage-main-heading > div:first-child {
+        min-width: 0;
+      }
+      .stage-main-heading p {
+        margin: 4px 0 0;
+        color: #ccdfde;
+        font-size: clamp(13px, 1.02vw, 20px);
+        line-height: 1.4;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .stage-legend {
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 16px;
+        color: #f0f6f6;
+        font-size: clamp(13px, 1.02vw, 20px);
+      }
+      .stage-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      .stage-legend span::before {
+        content: '';
+        width: clamp(16px, 1.6vw, 29px);
+        border-top: 2px dashed #c9d3d6;
+      }
+      .stage-legend .deformed::before {
+        border-top: 3px solid #dbaff2;
+      }
+      .stage-legend b {
+        font-family: var(--number-font);
+        font-weight: 650;
+      }
+      .stage-scene {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        background-color: #fff;
+        background-image: radial-gradient(#dbe7e3 0.7px, transparent 0.9px);
+        background-size: 22px 22px;
+      }
+      #stage-structure,
+      .stage-mini-svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        cursor: crosshair;
+        touch-action: none;
+        user-select: none;
+      }
+      .stage-probe-line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px clamp(12px, 1.6vw, 26px);
+        min-width: 0;
+        padding: clamp(8px, 0.85vw, 16px) clamp(13px, 1.55vw, 30px);
+        background: #f1f6f5;
+        border-top: 1px solid #d5e2df;
+        font-size: clamp(13px, 1.1vw, 21px);
+        line-height: 1.35;
+        color: #37514e;
+        font-variant-numeric: tabular-nums;
+      }
+      .stage-probe-line > span {
+        white-space: nowrap;
+      }
+      #stage-position,
+      .stage-probe-line b {
+        font-family: var(--number-font);
+        font-weight: 650;
+        color: #243e3b;
+      }
+      #stage-uy {
+        color: #63368b;
+      }
+      .stage-load-state {
+        margin-left: auto;
+      }
+      .stage-side {
+        display: grid;
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        gap: var(--stage-gap);
+        min-width: 0;
+        min-height: 0;
+      }
+      .stage-small {
+        --plot-ink: #22614e;
+        --plot-tint: #ebf5ef;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      .stage-small[data-kind='N'] {
+        --plot-ink: #825014;
+        --plot-tint: #fbf2e4;
+      }
+      .stage-small[data-kind='M'] {
+        --plot-ink: #245787;
+        --plot-tint: #ebf2fa;
+      }
+      .stage-plot-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        column-gap: 9px;
+        row-gap: 0;
+        padding: clamp(5px, 0.63vw, 14px) clamp(9px, 1.05vw, 22px);
+        border-bottom: 1px solid #dce6e4;
+        border-left: 4px solid var(--plot-ink);
+        color: var(--plot-ink);
+        background: var(--plot-tint);
+      }
+      .stage-plot-heading h2 {
+        font-size: clamp(17px, 1.52vw, 30px);
+        white-space: nowrap;
+        color: var(--plot-ink);
+      }
+      .stage-plot-heading h2 span {
+        font:
+          italic 500 0.83em Georgia,
+          serif;
+      }
+      .stage-quantity {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        flex-wrap: wrap;
+        font-size: clamp(12px, 0.92vw, 18px);
+        line-height: 1.4;
+        color: var(--plot-ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .stage-quantity b {
+        font: 650 clamp(13px, 1.06vw, 20px) / 1.35 var(--number-font);
+        color: #253d43;
+      }
+      .stage-zero {
+        font-weight: 500;
+      }
+      .stage-dock {
+        position: absolute;
+        bottom: clamp(48px, 4.5vw, 84px);
+        left: 50%;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: max-content;
+        max-width: calc(100% - 16px);
+        padding: 5px 6px;
+        color: #fff;
+        background: #183b40f5;
+        border: 1px solid #67817e;
+        border-radius: 12px;
+        box-shadow: 0 5px 16px #14373530;
+        transform: translateX(-50%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.16s;
+      }
+      .projection-screen.with-controls .stage-dock {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .stage-dock button {
+        align-items: center;
+        justify-content: center;
+        display: inline-flex;
+        gap: 5px;
+        min-height: 44px;
+        white-space: nowrap;
+        padding: 6px 10px;
+        border: 1px solid #78938c;
+        background: #2b5051;
+        color: #fff;
+        border-radius: 7px;
+        font: 650 14px/1.2 var(--heading-font);
+      }
+      .stage-dock #stage-play {
+        background: #ede0fa;
+        color: #482365;
+        border-color: #ede0fa;
+      }
+      .stage-dock button:hover {
+        filter: brightness(1.09);
+      }
+      .stage-dock label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        white-space: nowrap;
+        color: #e1edeb;
+      }
+      .stage-dock input {
+        width: clamp(62px, 7vw, 145px);
+        min-width: 0;
+        min-height: 44px;
+        margin: 0;
+        padding: 0;
+        accent-color: #ccace2;
+      }
+      .stage-dock button:focus-visible,
+      .stage-dock input:focus-visible {
+        outline: 3px solid #ffe08c;
+        outline-offset: 1px;
+      }
+      #stage-play .stage-pause-icon,
+      #stage-play[aria-pressed='true'] .stage-play-icon {
+        display: none;
+      }
+      #stage-play[aria-pressed='true'] .stage-pause-icon {
+        display: inline-flex;
+      }
+      #stage-notice {
+        position: absolute;
+        bottom: max(58px, 9%);
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 90%;
+        padding: 8px 15px;
+        border-radius: 8px;
+        background: #1c4144f5;
+        color: white;
+        text-align: center;
+        font-size: 14px;
+        pointer-events: none;
+      }
+      @media (max-width: 900px) {
+        .stage-main-heading {
+          align-items: flex-start;
+          gap: 7px;
+        }
+        .stage-legend {
+          flex-flow: column;
+          align-items: flex-start;
+          gap: 3px;
+        }
+      }
+      @media (max-width: 700px) and (orientation: portrait) {
+        .projection-grid {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: minmax(0, 0.68fr) minmax(0, 1fr);
+        }
+        .stage-main-heading {
+          padding: 8px 12px;
+          align-items: center;
+        }
+        .stage-main-heading h2 {
+          font-size: 20px;
+        }
+        .stage-main-heading p {
+          margin-top: 1px;
+          font-size: 12px;
+        }
+        .stage-probe-line {
+          gap: 3px 10px;
+          padding: 6px 9px;
+          font-size: 12px;
+        }
+        .stage-plot-heading {
+          padding: 4px 10px;
+        }
+        .stage-legend {
+          flex-flow: row wrap;
+          gap: 3px 8px;
+          font-size: 12px;
+        }
+        .stage-legend span::before {
+          width: 14px;
+        }
+        .stage-legend b {
+          font-size: 11px;
+        }
+        .stage-dock {
+          bottom: 32px;
+        }
+      }
+      @media (max-width: 620px) {
+        .guide-projection {
+          gap: 9px;
+          padding: 10px;
+          margin-bottom: 10px;
+        }
+        .guide-project-layout {
+          width: 44px;
+        }
+        .guide-project-copy strong {
+          font-size: 16px;
+        }
+        .guide-project-copy > span {
+          font-size: 13px;
+        }
+        .guide-project-action {
+          font-size: 13px;
+          gap: 4px;
+        }
+        .guide-project-action i {
+          display: none;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        .projection-screen {
+          --stage-gap: 5px;
+        }
+        .stage-main-heading {
+          padding: 6px 10px;
+          align-items: center;
+        }
+        .stage-main-heading h2 {
+          font-size: 19px;
+        }
+        .stage-main-heading p {
+          font-size: 12px;
+          margin-top: 0;
+        }
+        .stage-plot-heading {
+          padding: 2px 7px;
+        }
+        .stage-plot-heading h2 {
+          font-size: 15px;
+        }
+        .stage-probe-line {
+          padding: 5px 9px;
+        }
+        .stage-dock {
+          bottom: 32px;
+        }
+      }
+      @media (max-width: 480px), (max-height: 480px) {
+        .stage-dock {
+          gap: 5px;
+          padding: 3px;
+        }
+        .stage-dock button {
+          padding: 4px 7px;
+          font-size: 12px;
+        }
+        .stage-dock label {
+          gap: 4px;
+          font-size: 12px;
+        }
+        .stage-dock input {
+          width: 54px;
+        }
+      }
+      @media (max-width: 700px) and (orientation: portrait),
+        (max-height: 500px) and (orientation: landscape) {
+        .stage-main-heading {
+          min-height: 55px;
+        }
+        .stage-dock {
+          top: 2px;
+          bottom: auto;
+        }
+        .with-controls .stage-main-heading > * {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .stage-dock {
+          transition: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -2176,8 +2705,8 @@
         </button>
         <span class="vline"></span>
         <button data-action="file" class="plain"><i data-icon="folder"></i>工程文件</button>
-        <button data-action="project" class="plain">
-          <i data-icon="screen"></i><span class="project-label">投影模式</span>
+        <button data-action="project" id="projection-entry" class="plain">
+          <i data-icon="screen"></i><span>全屏投影</span>
         </button>
         <button data-action="about" class="plain"><i data-icon="book"></i>作业说明</button>
       </nav>
@@ -2308,6 +2837,57 @@
       </div>
       <footer class="footline"><span>单位　kN · m · rad</span><span id="foot-state"></span></footer>
     </main>
+    <section
+      id="projection-screen"
+      class="projection-screen"
+      aria-label="全屏课堂投影"
+      aria-describedby="projection-keys"
+      tabindex="-1"
+      hidden
+    >
+      <p class="sr-projection" id="projection-keys">
+        点选或拖动图上的截面可联动量测。移动鼠标或轻触可显示控制。方向键移动截面，空格播放或暂停，Esc 退出。
+      </p>
+      <div class="projection-grid">
+        <figure class="projection-main">
+          <header class="stage-main-heading">
+            <div>
+              <h2>杆系与变形</h2>
+              <p id="stage-case"></p>
+            </div>
+            <div class="stage-legend">
+              <span class="original">原杆系</span><span class="deformed">变形 <b id="stage-gain"></b></span>
+            </div>
+          </header>
+          <div class="stage-scene">
+            <svg
+              id="stage-structure"
+              data-stage-probe
+              role="img"
+              aria-label="原始杆系、支座、荷载及放大后的变形"
+            ></svg>
+          </div>
+          <figcaption class="stage-probe-line">
+            <span id="stage-position"></span><span>竖向位移 <b id="stage-uy"></b> mm</span
+            ><span class="stage-load-state">荷载 <b id="stage-load-percent"></b></span>
+          </figcaption>
+          <div class="stage-dock" id="projection-dock" role="group" aria-label="投影控制">
+            <button type="button" data-action="projectionPlay" id="stage-play">
+              <i class="stage-play-icon" data-icon="play"></i
+              ><i class="stage-pause-icon" data-icon="pause"></i><span>播放变形</span>
+            </button>
+            <label for="projection-progress"
+              >荷载进度<input type="range" id="projection-progress" min="0" max="100" step=".1" value="100"
+            /></label>
+            <button type="button" data-action="project" id="stage-exit" title="退出投影（Esc）">
+              <i data-icon="close"></i>退出投影
+            </button>
+          </div>
+        </figure>
+        <div class="stage-side" id="stage-diagrams" role="group" aria-label="剪力、轴力和弯矩图"></div>
+      </div>
+      <div id="stage-notice" role="status" hidden></div>
+    </section>
     <div id="drawer-back" hidden></div>
     <div id="toast" role="status" aria-live="polite"></div>
     <dialog id="modal" aria-labelledby="modal-title">
@@ -3511,6 +4091,9 @@
       }
       function renderHeader() {
         syncMotionShortcut();
+        const projectionEntry = $('projection-entry');
+        projectionEntry.disabled = !solution;
+        projectionEntry.title = solution ? '全屏对照杆系、变形和三张内力图' : '模型求解后可进入全屏投影';
         $('project-title').textContent = project.name;
         const status = $('solve-status');
         status.className = solution && !solution.warnings.length ? '' : 'warn';
@@ -3575,6 +4158,11 @@
           ' 项启用荷载';
       }
       function renderAll() {
+        if (projecting) {
+          renderCanvas();
+          renderProjectionDiagrams();
+          return;
+        }
         renderHeader();
         renderPalette();
         renderCanvas();
@@ -3652,7 +4240,7 @@
         plotContexts = {},
         paletteDrag = '',
         reactionOverlay = false;
-      function camera(m, w, h, customView = view, frame = false) {
+      function camera(m, w, h, customView = view, frame = false, fit = null) {
         let xmin = Infinity,
           xmax = -Infinity,
           ymin = Infinity,
@@ -3672,18 +4260,19 @@
         if (xmax - xmin < 1e-7 && ymax - ymin < 1e-7) {
           xmax = xmin + 12;
         }
-        const pad = w < 420 ? 32 : 44,
-          scale =
-            Math.max(
-              0.000001,
-              Math.min(
-                Math.max(1, w - 2 * pad) / Math.max(xmax - xmin, 1),
-                Math.max(40, h - (frame ? 72 : 102)) / Math.max(ymax - ymin, 0.01)
-              )
-            ) * customView.zoom;
-        const cx = (xmin + xmax) / 2 + customView.dx,
-          cy = (ymin + ymax) / 2 + customView.dy;
-        const midY = ymax - ymin < 1e-7 && !frame ? h * 0.49 : h * 0.51;
+        const pad = fit?.padX ?? (w < 420 ? 32 : 44);
+        const availableY = fit ? Math.max(1, h - 2 * fit.padY) : Math.max(40, h - (frame ? 72 : 102));
+        const scale =
+          Math.max(
+            0.000001,
+            Math.min(
+              Math.max(1, w - 2 * pad) / Math.max(xmax - xmin, fit ? 1e-8 : 1),
+              availableY / Math.max(ymax - ymin, fit ? 1e-8 : 0.01)
+            )
+          ) * customView.zoom;
+        const cx = xmin + (xmax - xmin) / 2 + customView.dx,
+          cy = ymin + (ymax - ymin) / 2 + customView.dy;
+        const midY = fit ? h * 0.5 : ymax - ymin < 1e-7 && !frame ? h * 0.49 : h * 0.51;
         const X = (x) => w / 2 + (x - cx) * scale,
           Y = (y) => midY - (y - cy) * scale;
         return {
@@ -3731,7 +4320,7 @@
         return `<g data-kind="${kind}" data-id="${escapeHTML(id)}">${body}</g>`;
       }
       function isSelected(k, id) {
-        return selected?.kind === k && selected.id === id;
+        return !projecting && selected?.kind === k && selected.id === id;
       }
       function physicalLoadPoint(p, g = geo) {
         return p.node
@@ -3739,20 +4328,32 @@
           : pointOn(g.members.get(p.member), p.type === 'udl' ? (p.t0 + p.t1) / 2 : p.t);
       }
       function renderCanvas() {
-        const svg = $('canvas'),
-          w = svg.clientWidth || 650,
-          h = svg.clientHeight || 225;
+        const svg = $(projecting ? 'stage-structure' : 'canvas');
+        const size = projecting
+          ? projectionSize(svg, true)
+          : { w: svg.clientWidth || 650, h: svg.clientHeight || 225 };
+        const { w, h } = size;
+        if (w <= 0 || h <= 0) return;
         svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-        const c = gesture?.moved && gesture.tool !== 'pan' ? gesture.camera : camera(project, w, h);
-        viewport = c;
+        const c = projecting
+          ? projectionFit(project, w, h, true)
+          : gesture?.moved && gesture.tool !== 'pan'
+            ? gesture.camera
+            : camera(project, w, h);
+        if (projecting) stageCamera = c;
+        else viewport = c;
         const { X, Y } = c;
+        const deforming = !!solution && (projecting || metric === 'D');
+        const gain = deforming ? (projecting ? projectionGain(c) : canvasGain()) : 1;
         const body = [];
         const spacing = gridStep(c.scale) * c.scale,
           background = svg.parentElement;
-        background.style.backgroundSize = spacing + 'px ' + spacing + 'px';
-        background.style.backgroundPosition =
-          (X(0) % spacing) - spacing / 2 + 'px ' + ((Y(0) % spacing) - spacing / 2) + 'px';
-        if (!project.members.length || ['node', 'member'].includes(tool)) {
+        if (!projecting) {
+          background.style.backgroundSize = spacing + 'px ' + spacing + 'px';
+          background.style.backgroundPosition =
+            (X(0) % spacing) - spacing / 2 + 'px ' + ((Y(0) % spacing) - spacing / 2) + 'px';
+        }
+        if (!projecting && (!project.members.length || ['node', 'member'].includes(tool))) {
           const originY = Y(0),
             step = gridStep(c.scale) * 4,
             first = Math.ceil(c.world(0, 0).x / step),
@@ -3786,7 +4387,7 @@
         for (const b of geo.members.values()) {
           const work = `M${xy(X(b.a.x), Y(b.a.y))}L${xy(X(b.b.x), Y(b.b.y))}`;
           const selectedBar = isSelected('member', b.e.id);
-          const original = metric === 'D' && solution;
+          const original = deforming;
           body.push(
             geometryShape(
               svg,
@@ -3803,8 +4404,8 @@
             )
           );
         }
-        if (metric === 'D' && solution) {
-          const gain = canvasGain();
+        if (deforming) {
+          body.push('<g data-shape="deformed" pointer-events="none">');
           for (const b of solution.bars.values()) {
             for (const samples of b.samples) {
               const points = samples.map((s) => {
@@ -3817,19 +4418,21 @@
               body.push(pathSVG('M' + points.join('L'), col.couple, 2.9, 'pointer-events="none"'));
             }
           }
-          body.push(
-            textSVG(
-              12,
-              16,
-              '变形 ×' + gain + ' · ' + nums(progress * 100, 0) + '% 荷载',
-              col.couple,
-              11,
-              'start',
-              true
-            )
-          );
+          body.push('</g>');
+          if (!projecting)
+            body.push(
+              textSVG(
+                12,
+                16,
+                '变形 ×' + gain + ' · ' + nums(progress * 100, 0) + '% 荷载',
+                col.couple,
+                11,
+                'start',
+                true
+              )
+            );
         }
-        if (!chain && selected?.kind === 'member' && geo.members.has(selected.id)) {
+        if (!projecting && !chain && selected?.kind === 'member' && geo.members.has(selected.id)) {
           const b = geo.members.get(selected.id),
             p = pointOn(b, 0.28),
             ox = X(p.x),
@@ -3880,6 +4483,7 @@
         }
         const loadLayer = (p) => (isSelected('load', p.id) ? 2 : p.type === 'udl' ? 0 : 1);
         for (const p of [...project.loads].sort((a, b) => loadLayer(a) - loadLayer(b))) {
+          if (projecting && !p.enabled) continue;
           const q = physicalLoadPoint(p),
             x = X(q.x),
             y = Y(q.y),
@@ -3914,16 +4518,12 @@
             pic =
               `<circle cx="${px(x)}" cy="${px(y)}" r="${r}" fill="none" stroke="transparent" stroke-width="17"/>` +
               coupleSVG(x, y, r, p.c >= 0, colr, chosen ? 2.7 : 2);
-            if (project.loads.length < 12 || chosen)
-              pic += textSVG(
-                clamp(x, 40, w - 40),
-                y - r - 10,
-                compact(Math.abs(p.c) * f) + ' kN·m',
-                colr,
-                12,
-                'middle',
-                true
-              );
+            if (project.loads.length < 12 || chosen) {
+              const label = compact(Math.abs(p.c) * f) + ' kN·m';
+              pic += projecting
+                ? projectionMomentCaption(p, c, x, y, r, gain, label)
+                : textSVG(clamp(x, 40, w - 40), y - r - 10, label, colr, 12, 'middle', true);
+            }
           } else {
             const b = geo.members.get(p.member),
               aa = pointOn(b, p.t0),
@@ -4022,7 +4622,7 @@
           const ss = [...new Set(project.supports.map((s) => s.node))]
             .map((id) => geo.nodes.get(id))
             .sort((a, b) => a.x - b.x);
-          const y = h - 21;
+          const y = projecting ? Math.min(h - 15, Y(chain.y) + Math.max(54, h * 0.36)) : h - 21;
           for (let i = 1; i < ss.length; i++) {
             const a = X(ss[i - 1].x),
               b = X(ss[i].x);
@@ -4032,7 +4632,7 @@
               body.push(textSVG((a + b) / 2, y - 4, compact(ss[i].x - ss[i - 1].x) + ' m', col.muted, 11));
           }
         }
-        if (solution && (metric === 'R' || reactionOverlay) && progress > 0) {
+        if (solution && ((!projecting && metric === 'R') || reactionOverlay) && progress > 0) {
           for (const r of solution.reactions) {
             const n = geo.nodes.get(r.node),
               xx = X(n.x),
@@ -4071,12 +4671,33 @@
           const p = pointOn(geo.members.get(probe.member), probe.t),
             xx = X(p.x),
             yy = Y(p.y);
-          body.push(
-            pathSVG(`M${xy(xx, yy + 4)}v24`, col.teal, 1, 'stroke-dasharray="3 3" pointer-events="none"') +
-              dotSVG(xx, yy + 29, 2.4, col.teal)
-          );
+          if (projecting && solution) {
+            const section = Lab.localAt(solution.bars.get(probe.member), probe.t);
+            const xd = xx + c.scale * gain * progress * section.ux,
+              yd = yy - c.scale * gain * progress * section.uy;
+            body.push(
+              '<g data-shape="probe">' +
+                pathSVG(`M${xy(xx, yy)}L${xy(xd, yd)}`, col.couple, 1.4, 'stroke-dasharray="3 3"') +
+                dotSVG(xx, yy, 3, '#fff', '#687e78') +
+                dotSVG(xd, yd, 4.1, '#fff', col.couple, 2) +
+                '</g>'
+            );
+            if (chain)
+              body.push(
+                pathSVG(
+                  `M${xy(xx, Math.min(yy, yd) - 10)}V${px(Math.max(yd, yy) + 12)}`,
+                  '#7f8d87',
+                  0.9,
+                  'stroke-dasharray="2 4" pointer-events="none"'
+                )
+              );
+          } else
+            body.push(
+              pathSVG(`M${xy(xx, yy + 4)}v24`, col.teal, 1, 'stroke-dasharray="3 3" pointer-events="none"') +
+                dotSVG(xx, yy + 29, 2.4, col.teal)
+            );
         }
-        if (draft && hoverWorld) {
+        if (!projecting && draft && hoverWorld) {
           const a = draft.point || draft.start,
             b = hoverWorld;
           if (a && Number.isFinite(a.x))
@@ -4089,14 +4710,20 @@
               )
             );
         }
-        if (hoverWorld && ((tool !== 'select' && tool !== 'pan') || gesture?.moved || paletteDrag)) {
+        if (
+          !projecting &&
+          hoverWorld &&
+          ((tool !== 'select' && tool !== 'pan') || gesture?.moved || paletteDrag)
+        ) {
           body.push(
             `<circle cx="${px(X(hoverWorld.x))}" cy="${px(Y(hoverWorld.y))}" r="6" fill="none" stroke="${col.teal}" stroke-width="1.5" stroke-dasharray="2 2" pointer-events="none"/>`
           );
         }
         svg.innerHTML =
           body.join('') +
-          '<circle id="drop-highlight" r="8" fill="none" stroke="#087463" stroke-width="2" stroke-dasharray="3 2" pointer-events="none" style="display:none"/>';
+          (projecting
+            ? ''
+            : '<circle id="drop-highlight" r="8" fill="none" stroke="#087463" stroke-width="2" stroke-dasharray="3 2" pointer-events="none" style="display:none"/>');
       }
       function chartValue(sol, b, s, k) {
         if (k === 'D') return s.uy * 1000;
@@ -4134,12 +4761,17 @@
       }
       function paintPlot(svg, sol, m, isRef = false, overlay = null, k = metric) {
         if (!svg) return;
-        const w = svg.clientWidth || 600,
-          h = svg.clientHeight || 155,
-          color = metrics[k][2],
+        const inStage = svg.hasAttribute('data-stage-metric');
+        const { w, h } = inStage
+          ? projectionSize(svg, false)
+          : { w: svg.clientWidth || 600, h: svg.clientHeight || 155 };
+        if (w <= 0 || h <= 0) return;
+        const color = metrics[k][2],
           full = stats(sol, k);
-        const c = camera(m, w, h, isRef ? { zoom: 1, dx: 0, dy: 0 } : view, !sol.chain);
-        if (sol.chain && !isRef && viewport && Math.abs(viewport.w - w) < 60) {
+        const c = inStage
+          ? projectionFit(m, w, h, false)
+          : camera(m, w, h, isRef ? { zoom: 1, dx: 0, dy: 0 } : view, !sol.chain);
+        if (!inStage && sol.chain && !isRef && viewport && Math.abs(viewport.w - w) < 60) {
           // Keep the same model extent, compensating for the result panel's inner padding.
           const svgLeft = svg.getBoundingClientRect().left,
             mainLeft = $('canvas').getBoundingClientRect().left;
@@ -4152,7 +4784,13 @@
         const refStat = overlay ? stats(overlay, k) : null;
         const abs = Math.max(full.abs, refStat?.abs || 0),
           maxDisp = Math.max(full.disp, refStat?.disp || 0);
-        const amplitude = sol.chain ? h * 0.3 : Math.min(h * 0.17, w * 0.09);
+        const amplitude = inStage
+          ? sol.chain
+            ? Math.max(1, (h - 38) * 0.43)
+            : Math.min(h * 0.15, w * 0.1)
+          : sol.chain
+            ? h * 0.3
+            : Math.min(h * 0.17, w * 0.09);
         const scale = abs > 1e-10 ? amplitude / abs : 0;
         const gain =
           k === 'D' && !isRef && viewport && metric === 'D'
@@ -4422,6 +5060,10 @@
         );
       }
       function renderResultDrawing() {
+        if (projecting) {
+          renderProjectionDiagrams();
+          return;
+        }
         syncMotionShortcut();
         if (!solution) return;
         if (metric === 'R' && $('reactions'))
@@ -4489,12 +5131,12 @@
       }
       function updateProbe(member, t) {
         probe = { member, t: clamp(t, 0, 1) };
-        updateProbeInput();
+        if (!projecting) updateProbeInput();
         renderCanvas();
         renderResultDrawing();
       }
       function playAnimation() {
-        if (!solution || metric !== 'D' || !animation) return;
+        if (!solution || (!projecting && (metric !== 'D' || !animation))) return;
         if (playing) {
           stopPlayback();
           renderResultDrawing();
@@ -5572,6 +6214,10 @@
           '使用指南与界面改进',
           '我想加一个打开网站弹出的一个功能说明。 把我这个平台的一些亮点直接告诉用户，这样他们才能在体验的时候主动去发现。 然后你把UI界面里的一些各个功能啊，给它用不同的颜色、字体。你现在这个界面我觉得区分度不够，不同的功能板块。就是用户用起来，刚打开的时候可能很蒙，不会使用这个网站，包括动态演示的功能，一般不好发现的，其实。',
         ],
+        [
+          '全屏课堂投影',
+          '我觉得你最好是在跳出弹窗那个界面也说一下。另外一个亮点就是我们的投影模式。我希望这个模式可以用户选择全屏之后呢，左边一个大屏是我们的感线以及对应的变形，右边可以画简力图、轴力图、弯矩图等等你要画的各个图。就是左边是一个大图，右边是几个小的图形并列放在一起，竖着放在一起。就是整个投影模式的时候，你用户选择放大，就是整个电脑屏幕上只有这么几个图，然后左边是很关键的感线的图，右边是几个并列的小图。',
+        ],
       ];
     </script>
     <script id="numerical-verification">
@@ -5774,13 +6420,16 @@
     <section class="guide-feature"><div class="guide-feature-copy"><h3>观察杆件逐步变形</h3><p>${heroCopy}</p>
       <button type="button" class="guide-play" data-action="guideAnimate"${ready ? '' : ' disabled'}><i data-icon="play"></i>播放变形动画</button></div>
       ${guideFigure()}</section>
+    <button type="button" class="guide-projection" data-action="guideProject"${ready ? '' : ' disabled'}>
+      <span class="guide-project-layout" aria-hidden="true"><svg viewBox="0 0 76 44" focusable="false"><rect x="1.5" y="2" width="44" height="40" rx="3"/><rect x="50" y="2" width="24" height="11" rx="2"/><rect x="50" y="16.5" width="24" height="11" rx="2"/><rect x="50" y="31" width="24" height="11" rx="2"/><path d="M6 22h34m-34 0q8 12 17 0t17 0m14-14 5 2 8-5 4 1m-17 16h16m-16 14 6 3 4-5 6 1"/></svg></span>
+      <span class="guide-project-copy"><strong>课堂全屏投影</strong><span>左看杆系与变形，右侧竖排剪力、轴力、弯矩图。点选截面可同步读数。</span></span>
+      <span class="guide-project-action"><i data-icon="fit"></i>进入全屏</span></button>
     <div class="guide-choices">
       ${guideChoice('build', 'guideBuild', 'structure', '搭建多跨梁', '设置跨数与跨长，也可从空白画布拖入杆件、支座和内铰。')}
       ${guideChoice('load', 'guideLoad', 'loadmark', '试放集中力', '点杆件施力，拖动箭头看剪力变化。还可选力偶和均布荷载。', !project.nodes.length)}
       ${guideChoice('result', 'guideResults', 'chart', '读图与对比', '点弯矩图量测截面。保存参考工况后，再改荷载即可比较。', !ready)}
     </div>
-    <details class="guide-more"><summary>课堂投影与算例自检</summary><div>
-      <button type="button" data-action="guideProject"><i data-icon="screen"></i>${projecting ? '退出投影' : '进入投影模式'}</button>
+    <details class="guide-more"><summary>计算校核与基准算例</summary><div>
       <button type="button" data-action="guideChecks"><i data-icon="checkcircle"></i>运行 14 项自检</button>
     </div></details></div>
     <footer class="guide-footer"><div id="guide-preference">${preferenceMarkup()}</div><button type="button" data-action="closeModal" class="guide-enter">直接进入工作台</button></footer>`;
@@ -5841,6 +6490,399 @@
         renderAll();
         focusArea(document.querySelector('.result-panel'));
         document.querySelector('[data-metric=M]')?.focus({ preventScroll: true });
+      }
+    </script>
+    <script id="classroom-projection">
+      'use strict';
+      const stageMetrics = [
+        ['V', '剪力图', 'kN'],
+        ['N', '轴力图', 'kN'],
+        ['M', '弯矩图', 'kN·m'],
+      ];
+      const stageEnvelope = new WeakMap();
+      let stageSession = null,
+        stageCamera = null,
+        stageResizeFrame = 0,
+        stageDrag = null;
+      function projectionSize(svg, main) {
+        const width = svg.clientWidth,
+          height = svg.clientHeight;
+        // Keep diagram coordinates and stroke/text sizes readable at projection distances.
+        const unit = main
+          ? clamp(Math.min(width / 535, height / 370), 1, 1.85)
+          : clamp(Math.min(width / 355, height / 135), 1, 1.65);
+        return { w: width / unit, h: height / unit };
+      }
+      function projectionFit(m, w, h, main) {
+        const padX = Math.min(w * 0.23, Math.max(main ? 32 : 24, w * (main ? 0.11 : 0.12)));
+        const padY = Math.min(h * 0.31, Math.max(main ? 52 : 22, h * (main ? 0.17 : 0.19)));
+        const c = camera(m, w, h, { zoom: 1, dx: 0, dy: 0 }, false, { padX, padY });
+        return { ...c, padX, padY };
+      }
+      function projectionGain(c) {
+        let envelope = stageEnvelope.get(solution);
+        if (!envelope) {
+          envelope = { x: 0, y: 0 };
+          for (const bar of solution.bars.values())
+            for (const line of bar.samples)
+              for (const s of line) {
+                envelope.x = Math.max(envelope.x, Math.abs(s.ux));
+                envelope.y = Math.max(envelope.y, Math.abs(s.uy));
+              }
+          stageEnvelope.set(solution, envelope);
+        }
+        const xRoom = Math.max(6, c.padX - 12);
+        const yRoom = chain ? Math.max(8, Math.min(c.h * 0.22, c.h / 2 - 19)) : Math.max(8, c.padY - 12);
+        const limit = Math.min(
+          envelope.x > 1e-12 ? xRoom / (c.scale * envelope.x) : Infinity,
+          envelope.y > 1e-12 ? yRoom / (c.scale * envelope.y) : Infinity
+        );
+        if (!Number.isFinite(limit)) return 1;
+        return limit >= 1 ? Math.floor(limit) : Number(limit.toPrecision(2));
+      }
+      function projectionSvgPoint(svg, event) {
+        const box = svg.getBoundingClientRect(),
+          vb = svg.viewBox.baseVal;
+        return {
+          x: vb.x + ((event.clientX - box.left) * vb.width) / box.width,
+          y: vb.y + ((event.clientY - box.top) * vb.height) / box.height,
+        };
+      }
+      function projectionMomentCaption(load, c, x, y, r, gain, value) {
+        const b = load.member
+          ? solution.bars.get(load.member)
+          : [...solution.bars.values()].find((b) => b.a.id === load.node || b.b.id === load.node);
+        const t = load.member ? load.t : b?.a.id === load.node ? 0 : 1;
+        const dy = b ? Lab.localAt(b, t).uy * c.scale * gain * progress : 0;
+        // Keep the applied couple's caption clear of the deformed curve and its linked probe.
+        const tx = clamp(x + 12, 35, c.w - 35),
+          ty = clamp(Math.min(y - r - 12, y - dy - 17), 15, c.h - 8);
+        return (
+          pathSVG('M' + xy(x + 6, y - r - 2) + 'L' + xy(tx, ty + 3), col.couple, 0.8, 'opacity=".55"') +
+          textSVG(tx, ty, value, col.couple, 12, 'middle', true)
+        );
+      }
+      function setStageText(id, text) {
+        const node = $(id);
+        if (node.textContent !== text) node.textContent = text;
+      }
+      function renderProjectionDiagrams() {
+        if (!projecting || !solution || !stageCamera) return;
+        const section = Lab.probe(solution, probe.member, probe.t);
+        if (!section) return;
+        setStageText('stage-case', project.name);
+        const gain = projectionGain(stageCamera);
+        setStageText('stage-gain', '×' + String(gain));
+        setStageText(
+          'stage-position',
+          chain
+            ? 'x = ' + nums(section.x, 2) + ' m'
+            : probe.member + ' · s = ' + nums(section.t * section.bar.L, 2) + ' m'
+        );
+        setStageText('stage-uy', nums(section.right.uy * 1000 * progress, 3, true));
+        setStageText('stage-load-percent', compact(+(progress * 100).toFixed(1)) + '%');
+        for (const [k] of stageMetrics) {
+          paintPlot($('stage-plot-' + k), solution, project, false, null, k);
+          setStageText('stage-value-' + k, sides(section.left, section.right, k));
+          $('stage-zero-' + k).hidden = stats(solution, k).abs > 1e-9;
+        }
+        const range = $('projection-progress');
+        if (Number(range.value) !== +(progress * 100).toFixed(1)) range.value = String(progress * 100);
+        const btn = $('stage-play'),
+          caption = playing ? '暂停' : progress >= 1 ? '重播变形' : progress > 0 ? '继续播放' : '播放变形';
+        if (btn.getAttribute('aria-pressed') !== String(playing))
+          btn.setAttribute('aria-pressed', String(playing));
+        if (btn.lastElementChild.textContent !== caption) btn.lastElementChild.textContent = caption;
+      }
+      function scheduleProjectionPaint() {
+        if (!projecting || stageResizeFrame) return;
+        stageResizeFrame = requestAnimationFrame(() => {
+          stageResizeFrame = 0;
+          if (projecting) {
+            renderCanvas();
+            renderProjectionDiagrams();
+          }
+        });
+      }
+      function showStageControls(input) {
+        const session = stageSession;
+        if (!session) return;
+        if (input) session.input = input;
+        const screen = $('projection-screen');
+        screen.classList.add('with-controls');
+        clearTimeout(session.controlsTimer);
+        session.controlsTimer = setTimeout(() => {
+          if (stageSession !== session || session.adjusting) return;
+          const inDock = $('projection-dock').contains(document.activeElement);
+          if (inDock && session.input === 'keyboard') return;
+          if (inDock) screen.focus({ preventScroll: true });
+          screen.classList.remove('with-controls');
+        }, 2600);
+      }
+      function currentFullscreen() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+      function leaveNative() {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (currentFullscreen() !== $('projection-screen') || !exit) return;
+        try {
+          Promise.resolve(exit.call(document)).catch(() => {});
+        } catch {
+          /* Browser may already be leaving fullscreen. */
+        }
+      }
+      function useWindowProjection(session) {
+        if (session !== stageSession || currentFullscreen() === $('projection-screen')) return;
+        const screen = $('projection-screen'),
+          note = $('stage-notice');
+        screen.dataset.fullscreen = 'window';
+        note.textContent = '已铺满当前窗口。此浏览器环境限制了原生全屏。';
+        note.hidden = false;
+        clearTimeout(session.noticeTimer);
+        session.noticeTimer = setTimeout(() => {
+          if (stageSession === session) note.hidden = true;
+        }, 4200);
+      }
+      function requestStageFullscreen(session) {
+        const screen = $('projection-screen');
+        if (currentFullscreen() === screen) {
+          session.native = true;
+          screen.dataset.fullscreen = 'native';
+          return;
+        }
+        const standard =
+          typeof screen.requestFullscreen === 'function' && document.fullscreenEnabled !== false;
+        const prefixed =
+          typeof screen.webkitRequestFullscreen === 'function' && document.webkitFullscreenEnabled !== false;
+        if (!standard && !prefixed) {
+          useWindowProjection(session);
+          return;
+        }
+        try {
+          // The request runs during the original button click, before any deferred painting.
+          const result = standard
+            ? screen.requestFullscreen({ navigationUI: 'hide' })
+            : screen.webkitRequestFullscreen();
+          Promise.resolve(result)
+            .then(() => {
+              if (currentFullscreen() !== screen) return;
+              if (!stageSession) {
+                leaveNative();
+                return;
+              }
+              if (stageSession === session) {
+                session.native = true;
+                screen.dataset.fullscreen = 'native';
+                $('stage-notice').hidden = true;
+              }
+            })
+            .catch(() => useWindowProjection(session));
+        } catch {
+          useWindowProjection(session);
+        }
+      }
+      function leaveProjection(fromBrowser = false) {
+        const session = stageSession;
+        if (!session) return;
+        if (!fromBrowser) leaveNative();
+        projecting = false;
+        stageSession = null;
+        stageCamera = null;
+        stageDrag = null;
+        clearTimeout(session.controlsTimer);
+        clearTimeout(session.noticeTimer);
+        cancelAnimationFrame(stageResizeFrame);
+        stageResizeFrame = 0;
+        // A normal result tab shows the full load. The deformation/animation tab follows the presentation.
+        if (metric !== 'D' || !animation) {
+          stopPlayback();
+          progress = 1;
+        }
+        const screen = $('projection-screen');
+        screen.hidden = true;
+        screen.classList.remove('with-controls');
+        delete screen.dataset.fullscreen;
+        $('stage-notice').hidden = true;
+        document.body.classList.remove('projection');
+        renderAll();
+        window.scrollTo(session.scrollX, session.scrollY);
+        const opener =
+          session.opener?.isConnected && session.opener !== document.body
+            ? session.opener
+            : $('projection-entry');
+        opener.focus({ preventScroll: true });
+      }
+      function setProjection(on) {
+        if (!on) {
+          leaveProjection();
+          return;
+        }
+        if (projecting) return;
+        if (!solution) {
+          notify('模型求解后即可进入全屏投影。');
+          return;
+        }
+        if ($('modal').open) closeDialog();
+        const screen = $('projection-screen');
+        stageSession = {
+          opener: document.activeElement,
+          scrollX: window.scrollX,
+          scrollY: window.scrollY,
+          native: false,
+          input: 'pointer',
+          adjusting: false,
+        };
+        setStageText('stage-case', project.name);
+        closePanels();
+        projecting = true;
+        screen.hidden = false;
+        screen.dataset.fullscreen = 'requesting';
+        document.body.classList.add('projection');
+        $('stage-notice').hidden = true;
+        requestStageFullscreen(stageSession);
+        screen.focus({ preventScroll: true });
+        showStageControls();
+        renderCanvas();
+        renderProjectionDiagrams();
+        scheduleProjectionPaint();
+      }
+      function stageFullscreenChanged() {
+        const screen = $('projection-screen');
+        if (currentFullscreen() === screen) {
+          if (!stageSession) {
+            leaveNative();
+            return;
+          }
+          stageSession.native = true;
+          screen.dataset.fullscreen = 'native';
+          $('stage-notice').hidden = true;
+          scheduleProjectionPaint();
+        } else if (stageSession?.native) {
+          leaveProjection(true);
+        }
+      }
+      function projectionKey(event) {
+        if (!stageSession) return;
+        showStageControls('keyboard');
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          leaveProjection();
+          return;
+        }
+        if (event.target.closest('input,select,button')) return;
+        if (event.code === 'Space') {
+          event.preventDefault();
+          playAnimation();
+          renderProjectionDiagrams();
+          return;
+        }
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) || !solution) return;
+        event.preventDefault();
+        const b = solution.bars.get(probe.member);
+        if (!b) return;
+        const delta =
+          (event.shiftKey ? 0.1 : 0.01) * (['ArrowRight', 'ArrowUp'].includes(event.key) ? 1 : -1);
+        if (chain) {
+          const x = clamp(pointOn(b, probe.t).x + delta, chain.left, chain.right),
+            p = seekX(solution, x);
+          if (p) updateProbe(p.member, p.t);
+        } else updateProbe(probe.member, clamp(probe.t + delta / b.L, 0, 1));
+      }
+      function probeProjectionStructure(svg, event) {
+        const c = stageCamera;
+        if (!c || !solution) return;
+        const { x, y } = projectionSvgPoint(svg, event),
+          gain = projectionGain(c) * c.scale * progress;
+        let best = null;
+        function consider(b, t0, t1, ax, ay, bx, by) {
+          const dx = bx - ax,
+            dy = by - ay,
+            r = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+          const distance = Math.hypot(x - ax - r * dx, y - ay - r * dy);
+          if (!best || distance < best.distance) best = { member: b.e.id, t: t0 + (t1 - t0) * r, distance };
+        }
+        for (const b of solution.bars.values()) {
+          consider(b, 0, 1, c.X(b.a.x), c.Y(b.a.y), c.X(b.b.x), c.Y(b.b.y));
+          for (const samples of b.samples) {
+            let prev = null;
+            for (const s of samples) {
+              const p = pointOn(b, s.t),
+                sx = c.X(p.x) + gain * s.ux,
+                sy = c.Y(p.y) - gain * s.uy;
+              if (prev) consider(b, prev.t, s.t, prev.x, prev.y, sx, sy);
+              prev = { t: s.t, x: sx, y: sy };
+            }
+          }
+        }
+        if (!best) return;
+        const b = solution.bars.get(best.member);
+        let snap = 4;
+        for (const piece of b.pieces)
+          for (const t of [piece.t0, piece.t1]) {
+            const dist = Math.abs(best.t - t) * b.L * c.scale;
+            if (dist < snap) {
+              snap = dist;
+              best.snap = t;
+            }
+          }
+        updateProbe(best.member, best.snap ?? best.t);
+      }
+      function bindProjection() {
+        const screen = $('projection-screen'),
+          dock = $('projection-dock');
+        $('stage-diagrams').innerHTML = stageMetrics
+          .map(
+            ([k, title, unit]) =>
+              `<figure class="stage-small" data-kind="${k}"><figcaption class="stage-plot-heading"><h2>${title} <span>${k}</span></h2><div class="stage-quantity"><span class="stage-zero" id="stage-zero-${k}" hidden>全杆为零</span><b id="stage-value-${k}"></b> <span>${unit}</span></div></figcaption><svg class="stage-mini-svg" data-stage-probe data-stage-metric="${k}" id="stage-plot-${k}" role="img" aria-label="${title}，单位 ${unit}"></svg></figure>`
+          )
+          .join('');
+        const sample = (svg, event) =>
+          svg.id === 'stage-structure' ? probeProjectionStructure(svg, event) : probeFromChart(event, svg);
+        screen.addEventListener('pointerdown', (e) => {
+          if (!projecting) return;
+          showStageControls('pointer');
+          if (e.target === $('projection-progress')) stageSession.adjusting = true;
+          const svg = e.target.closest('svg[data-stage-probe]');
+          if (!svg || e.button !== 0 || !e.isPrimary) return;
+          stageDrag = { id: e.pointerId, svg };
+          svg.setPointerCapture(e.pointerId);
+          screen.focus({ preventScroll: true });
+          e.preventDefault();
+          sample(svg, e);
+        });
+        screen.addEventListener('pointermove', (e) => {
+          if (!projecting) return;
+          showStageControls('pointer');
+          if (stageDrag?.id === e.pointerId) sample(stageDrag.svg, e);
+        });
+        function release(e) {
+          if (!projecting) return;
+          if (stageDrag?.id === e.pointerId) {
+            if (stageDrag.svg.hasPointerCapture(e.pointerId))
+              stageDrag.svg.releasePointerCapture(e.pointerId);
+            stageDrag = null;
+          }
+          stageSession.adjusting = false;
+          showStageControls('pointer');
+        }
+        screen.addEventListener('pointerup', release);
+        screen.addEventListener('pointercancel', release);
+        dock.addEventListener('focusin', () => showStageControls());
+        $('projection-progress').addEventListener('input', (e) => {
+          if (!projecting) return;
+          stopPlayback();
+          progress = clamp(Number(e.target.value) / 100, 0, 1);
+          renderCanvas();
+          renderProjectionDiagrams();
+          showStageControls();
+        });
+        document.addEventListener('fullscreenchange', stageFullscreenChanged);
+        document.addEventListener('webkitfullscreenchange', stageFullscreenChanged);
+        screen.addEventListener('fullscreenerror', () => {
+          if (stageSession) useWindowProjection(stageSession);
+        });
+        const observer = new ResizeObserver(scheduleProjectionPaint);
+        for (const svg of screen.querySelectorAll('svg[data-stage-probe]')) observer.observe(svg);
       }
     </script>
     <script id="application">
@@ -5989,6 +7031,7 @@
           '作业说明',
           `<div class="doc-block"><h3>结构力学课程作业</h3><p>选题为连续梁。默认模型由三根 6 m 梁构成，第一跨跨中向下 20 kN，第二跨跨中施加逆时针 12 kN·m 力偶。当前 HTML 内嵌建模、求解与显示，可断网打开。</p><p style="margin-top:8px"><a href="./download/continuous-beam-lab.html" download="连续梁虚拟实验室.html" style="display:inline-block;margin-block:3px;color:var(--teal);font-weight:650">下载 HTML 原文件</a></p></div>
   <div class="doc-block"><h3>AI 平台与使用过程</h3><p>2026 年 11 月 30 日至 12 月 1 日使用 ChatGPT（Codex）解读题图、制订方案，完成求解器、编辑器、交互引导和算例校核。首轮输入附课程题图。</p></div>
+  <div class="doc-block"><h3>课堂全屏投影</h3><p>在使用指南或工作台选择全屏投影。左侧叠加原始杆系与放大后的变形，右侧从上到下显示剪力图、轴力图和弯矩图。点选一处截面可同步读数，拖动荷载进度可比较各图的变化。按 Esc 返回工作台。</p></div>
   <div class="doc-block"><h3>实际使用的提示词原文</h3>${prompts}</div>
   <div class="doc-block"><h3>本机验收记录</h3><p>在 Windows、Intel Core i5-10300H、Chrome 158 与 Edge 158 上分别断网验收。从空白画布搭建三跨，核对加力、力偶、动画、撤销以及工程存取。两个浏览器各对照独立刚度解验证 40 个截面、四档荷载，共 160 组读数。</p><p>在 20 跨、40 项荷载模型上，各连续拖动 30 次，从松手至新图绘出的 30 次测量均在 150 ms 内。此记录反映本机环境。</p></div>
   <div class="doc-block"><h3>符号与模型约定</h3><p>全局 x 向右、y 向上，逆时针力偶为正。梁杆轴力拉为正，水平梁的正弯矩画在下侧。N、V、M 在间断截面显示两侧极限。支座反力沿全局坐标列出，理想双向支承允许负反力。</p><p>线弹性、小变形、零支座沉降。每根杆内 EA、EI 为常数。均布荷载按实际杆长计算，自重可作为单独的均布荷载输入。变形动画以同一比例逐步施加当前全部外载，进度表示静力荷载百分比。</p></div>
@@ -5996,27 +7039,12 @@
   <div class="doc-block"><h3>计算依据</h3><p>H. P. Gavin，Duke University，《The Matrix Stiffness Method for 2D Frames》。Purdue University，ME 323 梁变形与截面连续条件课程讲义。</p><button class="small" data-action="benchmarks">运行内置基准算例</button></div>`
         );
       }
-      function setProjection(on) {
-        projecting = on;
-        document.body.classList.toggle('projection', on);
-        document.querySelector('.project-label').textContent = on ? '退出投影' : '投影模式';
-        closePanels();
-        tool = 'select';
-        draft = null;
-        renderAll();
-        requestAnimationFrame(() => {
-          renderCanvas();
-          renderResultDrawing();
-        });
-      }
-      function probeFromChart(event) {
-        const svg = event.target.closest('svg.result-svg');
+      function probeFromChart(event, explicitSvg = null) {
+        const svg = explicitSvg || event.target.closest('svg.result-svg');
         if (!svg || svg.id === 'plot-reference') return;
         const ctx = plotContexts[svg.id];
         if (!ctx || !solution) return;
-        const rect = svg.getBoundingClientRect(),
-          x = event.clientX - rect.left,
-          y = event.clientY - rect.top;
+        const { x, y } = projectionSvgPoint(svg, event);
         if (solution.chain) {
           let wx = clamp((x - ctx.X(0)) / (ctx.X(1) - ctx.X(0)), solution.chain.left, solution.chain.right);
           let best = 5;
@@ -6099,7 +7127,7 @@
         guideResults,
         guideProject() {
           closeDialog();
-          setProjection(!projecting);
+          setProjection(true);
         },
         guideChecks() {
           closeDialog();
@@ -6170,6 +7198,13 @@
         },
         project() {
           setProjection(!projecting);
+        },
+        projectionPlay() {
+          if (projecting) {
+            playAnimation();
+            renderProjectionDiagrams();
+            showStageControls();
+          }
         },
         reference: captureReference,
         clearReference() {
@@ -6447,6 +7482,10 @@
         }
       });
       document.addEventListener('keydown', (e) => {
+        if (projecting) {
+          projectionKey(e);
+          return;
+        }
         const editing = !!e.target.closest('input,select,textarea,[contenteditable=true]');
         if (
           !$('modal').open &&
@@ -6473,10 +7512,6 @@
           }
           if (e.target.id === 'probe-at') {
             updateProbeInput();
-            return;
-          }
-          if (projecting) {
-            setProjection(false);
             return;
           }
           if (draft && !gesture && tool === 'member' && view.initialDraft && project.members.length)
@@ -6527,7 +7562,7 @@
       new ResizeObserver(() => {
         cancelAnimationFrame(sizeFrame);
         sizeFrame = requestAnimationFrame(() => {
-          if (geo) {
+          if (geo && !projecting) {
             renderCanvas();
             renderResultDrawing();
           }
@@ -6535,6 +7570,7 @@
       }).observe($('canvas'));
       reanalyze();
       bindCanvas();
+      bindProjection();
       renderAll();
       loadIcons();
       if (!guideHidden()) showGuide();
