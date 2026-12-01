@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
+    <meta name="description" content="从使用指南开始，自由搭建多跨梁、比较内力图，一键播放杆件变形动画。" />
     <title>连续梁虚拟实验室 · 结构力学</title>
     <style>
       * {
@@ -1232,17 +1233,934 @@
           padding-block: 7px;
         }
       }
+
+      /* Visual roles shared by the workshop and the first-visit guide. */
+      :root {
+        --model-ink: #0b6159;
+        --model-tint: #e3f4ed;
+        --load-ink: #8d4817;
+        --load-tint: #fff0df;
+        --result-ink: #244f89;
+        --result-tint: #e8effc;
+        --motion-ink: #603b85;
+        --motion-tint: #f0e8f8;
+        --heading-font:
+          'Source Sans 3', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+        --number-font:
+          'IBM Plex Mono', 'Cascadia Mono', Consolas, 'Microsoft YaHei UI', 'PingFang SC', monospace;
+        --note-font: 'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+      }
+      body {
+        background: #edf2f3;
+      }
+      h1,
+      h2,
+      h3,
+      .brand,
+      .title-line,
+      .case-label {
+        font-family: var(--heading-font);
+      }
+      .top {
+        background: #17323c;
+        color: #f7fbfb;
+        border-bottom: 1px solid #17323c;
+        box-shadow: 0 2px 8px #152f3b18;
+      }
+      .top-identity,
+      .work-actions {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+      }
+      .top .brand-mark {
+        background: #24524f;
+        border: 1px solid #51877d;
+      }
+      .top nav button,
+      .top .guide-entry {
+        color: #eaf4f5;
+      }
+      .top nav .light {
+        background: transparent;
+        border-color: #789296;
+      }
+      .top nav button.plain,
+      .top nav .icon-btn {
+        background: transparent;
+      }
+      .top nav .primary {
+        background: #b3e3cc;
+        border-color: #b3e3cc;
+        color: #123d34;
+      }
+      .top nav button:not(:disabled):hover,
+      .top .guide-entry:not(:disabled):hover {
+        background: #2d4b54;
+        border-color: #89aaa8;
+        color: #fff;
+      }
+      .top nav button.primary:not(:disabled):hover {
+        background: #d1efdf;
+        border-color: #d1efdf;
+        color: #113e32;
+      }
+      .top nav .vline {
+        background: #516d72;
+      }
+      .top .guide-entry {
+        background: #24444e;
+        border: 1px solid #769298;
+        border-radius: 999px;
+        padding: 6px 13px;
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .top .guide-entry [data-icon] {
+        color: #c2f1df;
+      }
+      .top button:focus-visible {
+        outline-color: #aff3eb;
+      }
+      .work-actions {
+        gap: 12px;
+      }
+      .motion-shortcut,
+      .guide-play {
+        font-family: var(--heading-font);
+        font-weight: 750;
+      }
+      button.motion-shortcut {
+        background: var(--motion-ink);
+        color: #fff;
+        border: 1px solid #543374;
+        box-shadow: 0 2px 5px #51316722;
+        white-space: nowrap;
+        min-height: 45px;
+        padding: 8px 15px;
+      }
+      button.motion-shortcut:hover:not(:disabled) {
+        background: #4c2b72;
+        color: white;
+        border-color: #4c2b72;
+      }
+      button.motion-shortcut:disabled {
+        opacity: 1;
+        background: #e9e4ec;
+        border-color: #ccc4d2;
+        color: #736b77;
+        box-shadow: none;
+      }
+      [data-icon='play'] path {
+        fill: currentColor;
+        stroke-width: 1.2;
+      }
+      [data-icon='pause'] path {
+        stroke-width: 3.6;
+      }
+      .motion-shortcut .when-playing,
+      .motion-shortcut[aria-pressed='true'] .when-ready {
+        display: none;
+      }
+      .motion-shortcut[aria-pressed='true'] .when-playing {
+        display: inline-flex;
+      }
+      .panel,
+      .lesson {
+        box-shadow: 0 2px 8px #1d334107;
+      }
+      .pane-title h2,
+      .panel-head h2 {
+        font-size: 17px;
+        font-weight: 750;
+      }
+      .pane-title h2 > i,
+      .panel-head h2 > i {
+        width: 27px;
+        height: 27px;
+        border-radius: 7px;
+      }
+      .tools.panel {
+        border-color: #b7cec8;
+      }
+      .tools > .pane-title {
+        background: #1c5851;
+        color: white;
+        border-color: #1c5851;
+      }
+      .tools > .pane-title h2 > i {
+        color: #e4fff6;
+        background: #33726b;
+      }
+      .tools > .pane-title .mobile-x {
+        color: white;
+      }
+      .tools > .pane-title .mobile-x:hover {
+        background: #356c65;
+      }
+      .geometry-panel {
+        border-color: #b9d3c9;
+      }
+      .geometry-panel > .panel-head {
+        background: var(--model-tint);
+        border-color: #c0d9cf;
+      }
+      .geometry-panel > .panel-head h2 {
+        color: #164d43;
+      }
+      .geometry-panel > .panel-head h2 > i {
+        color: var(--model-ink);
+        background: #cce6da;
+      }
+      .result-panel {
+        border-color: #c1cde2;
+      }
+      .result-panel > .result-head {
+        background: var(--result-tint);
+        border-color: #c3d1e6;
+      }
+      .result-head h2 {
+        color: #254777;
+      }
+      .result-head h2 > i {
+        background: #d2dff5;
+        color: var(--result-ink);
+      }
+      .inspector {
+        border-color: #e0c9af;
+      }
+      .inspector > .pane-title {
+        background: #fbecd9;
+        border-color: #e5cdb0;
+      }
+      .inspector > .pane-title h2 {
+        color: #70421f;
+      }
+      .inspector > .pane-title h2 > i {
+        color: var(--load-ink);
+        background: #eed6b7;
+      }
+      .inspector .field-label,
+      .inspector .field > span {
+        font-weight: 600;
+        color: #535d61;
+      }
+      .inspector .object-type {
+        font-family: var(--heading-font);
+        color: #263e44;
+      }
+      #inspector input[type='number'],
+      .measure input,
+      .data-table td:not(:first-child),
+      #stage-percent,
+      .coordinates {
+        font-family: var(--number-font);
+        font-variant-numeric: tabular-nums;
+      }
+      .tool-group {
+        --family: #415965;
+        --family-bg: #eff4f6;
+        --family-line: #b3c3ca;
+      }
+      .tool-group[data-family='model'] {
+        --family: var(--model-ink);
+        --family-bg: #e6f4eb;
+        --family-line: #95c6af;
+      }
+      .tool-group[data-family='support'] {
+        --family: #38587f;
+        --family-bg: #ebf1fa;
+        --family-line: #a8bbd6;
+      }
+      .tool-group[data-family='load'] {
+        --family: var(--load-ink);
+        --family-bg: #fff0de;
+        --family-line: #dcb989;
+      }
+      .tool-group > h3 {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--family);
+        font-weight: 750;
+        font-size: 13px;
+        letter-spacing: 0.025em;
+      }
+      .tool-group > h3:before {
+        content: '';
+        width: 4px;
+        height: 13px;
+        border-radius: 3px;
+        background: var(--family);
+      }
+      .tool-group .tile {
+        color: var(--family);
+        font-family: var(--heading-font);
+        font-weight: 650;
+      }
+      .tool-group .tile:hover:not(:disabled),
+      .tool-group .tile.active {
+        color: var(--family);
+        background: var(--family-bg);
+        border-color: var(--family-line);
+      }
+      .tool-group .tile.active {
+        box-shadow: inset 0 -2px 0 var(--family);
+      }
+      .tile[data-tool='couple'] {
+        color: var(--motion-ink);
+      }
+      .result-tabs {
+        gap: 4px;
+      }
+      .result-tabs button {
+        --metric-ink: #284d67;
+        --metric-bg: #e7f0f6;
+        --metric-stroke: #a4bfce;
+        color: var(--metric-ink);
+        background: #fcfdffd9;
+        border: 1px solid #cbd5e2;
+        font-weight: 650;
+      }
+      .result-tabs [data-metric='N'] {
+        --metric-ink: #854817;
+        --metric-bg: #fff0d9;
+        --metric-stroke: #c9a476;
+      }
+      .result-tabs [data-metric='V'] {
+        --metric-ink: #126758;
+        --metric-bg: #e2f3ed;
+        --metric-stroke: #77a99a;
+      }
+      .result-tabs [data-metric='M'] {
+        --metric-ink: #2452a0;
+        --metric-bg: #dce8ff;
+        --metric-stroke: #81a3d4;
+      }
+      .result-tabs [data-metric='D'] {
+        --metric-ink: var(--motion-ink);
+        --metric-bg: var(--motion-tint);
+        --metric-stroke: #b798cd;
+      }
+      .result-tabs button[aria-pressed='true'],
+      .result-tabs button:hover:not(:disabled) {
+        background: var(--metric-bg);
+        color: var(--metric-ink);
+        border-color: var(--metric-stroke);
+      }
+      .result-tabs button[aria-pressed='true'] {
+        box-shadow: inset 0 -3px 0 var(--metric-ink);
+      }
+      .result-tabs .metric-code {
+        font-family: var(--number-font);
+        font-weight: 750;
+        font-size: 1em;
+      }
+      .result-tabs i[data-icon] svg {
+        width: 17px;
+        height: 17px;
+      }
+      .readings {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(134px, 1fr));
+        gap: 7px;
+        background: #f3f6fa;
+        padding: 9px 12px;
+      }
+      .reading {
+        --reading-ink: #40576c;
+        --reading-edge: #94a5bc;
+        display: grid;
+        min-width: 0;
+        align-content: start;
+        gap: 3px;
+        border-left: 3px solid var(--reading-edge);
+        padding: 3px 8px;
+        background: #ffffffb0;
+        color: var(--reading-ink);
+      }
+      .reading[data-reading='N'] {
+        --reading-ink: #834714;
+        --reading-edge: #c38a4f;
+      }
+      .reading[data-reading='V'] {
+        --reading-ink: #14695d;
+        --reading-edge: #5eaa94;
+      }
+      .reading[data-reading='M'] {
+        --reading-ink: #255498;
+        --reading-edge: #7399d8;
+      }
+      .reading[data-reading='D'] {
+        --reading-ink: #664184;
+        --reading-edge: #ac87c5;
+      }
+      .reading b {
+        color: var(--reading-ink);
+        font-family: var(--number-font);
+        font-weight: 700;
+        line-height: 1.43;
+      }
+      .animation-controls {
+        background: #f6f0fa;
+        border-color: #dfcfe9;
+        color: #563e6b;
+      }
+      .animation-controls #play-button,
+      .animation-controls .inline-play {
+        color: white;
+        background: var(--motion-ink);
+        border-color: var(--motion-ink);
+      }
+      .animation-controls #play-button:hover,
+      .animation-controls .inline-play:hover {
+        background: #4e2d70;
+      }
+      .animation-controls input[type='range'] {
+        accent-color: var(--motion-ink);
+      }
+      .animation-controls {
+        display: grid;
+        gap: 7px;
+        padding-block: 9px;
+        font-size: 13px;
+      }
+      .motion-settings {
+        display: flex;
+        gap: 6px 14px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .motion-transport {
+        display: grid;
+        grid-template-columns: auto auto auto minmax(55px, 1fr) auto auto;
+        grid-template-areas: 'play reset label track pct rate';
+        align-items: center;
+        gap: 7px;
+        padding-top: 6px;
+        border-top: 1px solid #dacde6;
+      }
+      .motion-transport #play-button {
+        grid-area: play;
+        min-width: 56px;
+      }
+      .motion-transport .motion-restart {
+        grid-area: reset;
+      }
+      .motion-transport .progress-caption {
+        grid-area: label;
+        white-space: nowrap;
+      }
+      .motion-transport #stage-range {
+        grid-area: track;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        height: 40px;
+      }
+      .motion-transport #stage-percent {
+        grid-area: pct;
+        text-align: right;
+      }
+      .motion-transport .rate-label {
+        grid-area: rate;
+        justify-self: end;
+      }
+      #stage-percent {
+        color: var(--motion-ink);
+      }
+      .lesson {
+        background: #fff7de;
+        border-color: #e5d59f;
+        border-left: 4px solid #ba8f2f;
+      }
+      .lesson h3 {
+        font-family: var(--note-font);
+        font-size: 17px;
+        font-weight: 750;
+        letter-spacing: 0.04em;
+        color: #614716;
+      }
+      .lesson p {
+        color: #584b2a;
+        font-size: 14px;
+      }
+      .mobile-tools button:first-child {
+        color: var(--model-ink);
+        border-color: #9dbfb0;
+        background: var(--model-tint);
+      }
+      .mobile-tools button:last-child {
+        color: var(--load-ink);
+        border-color: #d9b793;
+        background: var(--load-tint);
+      }
+      .welcome-modal {
+        width: min(742px, calc(100% - 28px));
+        max-height: min(92vh, 800px);
+        max-height: min(94dvh, 800px);
+        overflow: hidden;
+        border: 1px solid #ced5db;
+        border-radius: 17px;
+        box-shadow: 0 24px 85px #10232c50;
+      }
+      .welcome-modal[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      .welcome-modal::backdrop {
+        background: #15263392;
+        backdrop-filter: blur(2px);
+      }
+      .welcome-modal .dialog-head {
+        position: static;
+        flex: none;
+        padding: 11px 23px;
+        border-bottom: 1px solid #dbe1e6;
+      }
+      .welcome-modal .dialog-head h2 {
+        font-family: var(--heading-font);
+        font-size: 23px;
+        line-height: 1.28;
+        color: #182d3d;
+        letter-spacing: -0.035em;
+        font-weight: 770;
+      }
+      .guide-header-symbol {
+        display: grid;
+        place-items: center;
+        background: #e3f0ee;
+        color: #205d56;
+        border-radius: 8px;
+        width: 31px;
+        height: 31px;
+      }
+      .guide-header-symbol svg {
+        width: 20px;
+        height: 20px;
+      }
+      .welcome-modal #modal-title:focus {
+        outline: none;
+      }
+      .welcome-modal #modal-body {
+        padding: 0;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .guide-scroll {
+        min-height: 0;
+        padding: 15px 22px 12px;
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      #guide-intro {
+        margin: 0 0 13px;
+        color: #4f626b;
+        font-size: 14px;
+        line-height: 1.55;
+      }
+      .guide-feature {
+        display: grid;
+        grid-template-columns: 1.14fr 1fr;
+        gap: 15px;
+        align-items: center;
+        padding: 19px 20px;
+        border-radius: 12px;
+        background: linear-gradient(110deg, #38294d, #503767);
+        color: white;
+      }
+      .guide-feature h3 {
+        font: 750 23px/1.3 var(--heading-font);
+        color: #fff;
+        letter-spacing: -0.035em;
+      }
+      .guide-feature-copy > p {
+        margin: 7px 0 12px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #f0e9f6;
+      }
+      button.guide-play {
+        min-height: 44px;
+        background: #fcf9ff;
+        border-color: #fcf9ff;
+        color: #4e286c;
+        padding: 8px 15px;
+      }
+      button.guide-play:hover:not(:disabled) {
+        background: #f1e4fc;
+        color: #45235e;
+        border-color: #e4c8ff;
+      }
+      button.guide-play:disabled {
+        opacity: 0.7;
+      }
+      .guide-figure {
+        margin: 0;
+        min-width: 0;
+        padding: 6px 6px 7px;
+        border-radius: 9px;
+        background-color: #ffffff09;
+        background-image: radial-gradient(#ffffff23 0.8px, transparent 0.9px);
+        background-size: 12px 12px;
+        border: 1px solid #cbb3e341;
+      }
+      .guide-figure svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 111px;
+      }
+      .guide-figure figcaption {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px 11px;
+        color: #e6dcef;
+        font: 11px/1.4 var(--heading-font);
+      }
+      .sketch-key {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .sketch-key:before {
+        content: '';
+        width: 13px;
+        border-top: 2px solid #e3c6ff;
+      }
+      .sketch-key.original:before {
+        border-top: 1px dashed #c6b7d4;
+      }
+      .guide-choices {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 9px;
+        margin-top: 12px;
+      }
+      button.guide-choice {
+        --choice: #165e50;
+        --choice-bg: #ebf6ef;
+        --choice-line: #bfd9ca;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        text-align: left;
+        gap: 7px;
+        padding: 13px 12px;
+        background: var(--choice-bg);
+        border: 1px solid var(--choice-line);
+        border-radius: 9px;
+        color: var(--choice);
+        white-space: normal;
+      }
+      button.guide-choice.load {
+        --choice: #86501e;
+        --choice-bg: #fff3e5;
+        --choice-line: #e4cdae;
+      }
+      button.guide-choice.result {
+        --choice: #2d548c;
+        --choice-bg: #edf3fd;
+        --choice-line: #c4d3e9;
+      }
+      button.guide-choice:hover:not(:disabled) {
+        color: var(--choice);
+        border-color: var(--choice);
+        background: var(--choice-bg);
+        box-shadow: inset 0 -2px 0 var(--choice);
+      }
+      .choice-head {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .choice-head strong {
+        font: 750 16px/1.4 var(--heading-font);
+      }
+      .choice-copy {
+        font: 400 13px/1.6 var(--heading-font);
+        color: #40565e;
+      }
+      .guide-more {
+        margin-top: 10px;
+        color: #485e67;
+      }
+      .guide-more summary {
+        cursor: pointer;
+        min-height: 44px;
+        line-height: 44px;
+        font-size: 13px;
+        font-weight: 650;
+      }
+      .guide-more > div {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-bottom: 7px;
+      }
+      .guide-more button {
+        font-size: 13px;
+      }
+      .guide-footer {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 22px;
+        border-top: 1px solid #dce2e5;
+        background: #f7f9fa;
+      }
+      .guide-footer label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        color: #42565d;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .guide-footer input {
+        width: 17px;
+        height: 17px;
+        margin: 0;
+        accent-color: var(--teal);
+      }
+      .guide-pref-note {
+        font-size: 12px;
+        color: #475e62;
+      }
+      button.guide-enter {
+        color: #203d43;
+        border-color: #afc1c4;
+        background: #fff;
+        padding-inline: 17px;
+      }
+      @media (max-width: 1150px) {
+        .top-identity {
+          gap: 8px;
+        }
+        .top .guide-entry {
+          padding-inline: 9px;
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 960px) {
+        .top-identity {
+          justify-content: space-between;
+          flex: 1 0 auto;
+        }
+        .work-actions {
+          gap: 8px;
+        }
+      }
+      @media (max-width: 680px) {
+        .guide-choices {
+          grid-template-columns: 1fr;
+          gap: 6px;
+          margin-top: 9px;
+        }
+        button.guide-choice {
+          display: grid;
+          grid-template-columns: minmax(108px, 0.9fr) minmax(0, 1.45fr);
+          align-items: center;
+          gap: 6px;
+          padding: 9px 11px;
+        }
+        .choice-copy {
+          font-size: 13px;
+        }
+        .choice-head strong {
+          font-size: 15px;
+        }
+        .guide-feature {
+          gap: 10px;
+          padding: 15px;
+          grid-template-columns: 1.2fr 0.85fr;
+        }
+        .guide-feature h3 {
+          font-size: 21px;
+        }
+        .guide-feature-copy > p {
+          margin: 5px 0 9px;
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 600px) {
+        .top-identity,
+        .work-actions {
+          width: 100%;
+        }
+        .top-identity {
+          justify-content: space-between;
+        }
+        .top .guide-entry {
+          min-height: 44px;
+          padding: 5px 11px;
+        }
+        .work-actions {
+          flex-wrap: wrap;
+          justify-content: space-between;
+        }
+        .work-actions .scenario {
+          flex: 1;
+          min-width: 125px;
+        }
+        .work-actions .scenario label {
+          position: absolute;
+          clip-path: inset(50%);
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+        .scenario select {
+          min-width: 0;
+          max-width: 100%;
+        }
+        button.motion-shortcut {
+          padding-inline: 10px;
+          font-size: 14px;
+        }
+        .readings {
+          padding: 7px;
+          gap: 5px;
+        }
+        .reading {
+          padding-inline: 6px;
+        }
+        .result-tabs {
+          gap: 3px;
+        }
+        .result-tabs button {
+          padding-inline: 6px;
+        }
+        .result-tabs i[data-icon] svg {
+          width: 15px;
+        }
+        .motion-settings {
+          gap: 5px 9px;
+        }
+        .motion-transport {
+          grid-template-columns: auto minmax(0, 1fr) auto;
+          grid-template-areas: 'label track pct' 'play reset rate';
+          gap: 2px 8px;
+        }
+        .motion-transport .motion-restart {
+          justify-self: start;
+        }
+        .welcome-modal {
+          border-radius: 13px;
+          width: calc(100% - 18px);
+          max-height: calc(100vh - 20px);
+          max-height: calc(100dvh - 20px);
+        }
+        .welcome-modal .dialog-head {
+          padding: 7px 13px;
+        }
+        .welcome-modal .dialog-head h2 {
+          font-size: 21px;
+        }
+        .guide-scroll {
+          padding: 10px 12px 2px;
+        }
+        .guide-footer {
+          padding: 7px 12px;
+          gap: 6px;
+        }
+        .guide-footer label {
+          font-size: 12px;
+        }
+        .guide-enter {
+          font-size: 13px;
+        }
+        .guide-feature {
+          grid-template-columns: 1fr;
+        }
+        .guide-feature-copy {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          column-gap: 7px;
+          align-items: center;
+        }
+        .guide-feature-copy h3 {
+          grid-column: 1/-1;
+          font-size: 20px;
+        }
+        .guide-feature-copy > p {
+          grid-column: 1/-1;
+          font-size: 13px;
+          line-height: 1.5;
+        }
+        .guide-play {
+          justify-self: start;
+        }
+        .guide-feature .guide-figure {
+          grid-column: 1/-1;
+        }
+        .guide-figure svg {
+          max-height: 65px;
+        }
+        .guide-figure figcaption {
+          font-size: 10.5px;
+        }
+        #guide-intro {
+          margin-bottom: 9px;
+          font-size: 13px;
+        }
+        .guide-more {
+          margin-top: 2px;
+        }
+      }
+      @media (max-height: 625px) and (max-width: 680px) {
+        .guide-figure {
+          display: none;
+        }
+        .guide-feature {
+          grid-template-columns: 1fr;
+        }
+        .guide-scroll {
+          padding-top: 8px;
+        }
+      }
+      @media (forced-colors: active) {
+        .guide-choice,
+        .guide-feature,
+        .reading,
+        .result-tabs button[aria-pressed='true'] {
+          border: 1px solid ButtonText;
+        }
+        .result-tabs button[aria-pressed='true'],
+        .tile.active {
+          outline: 2px solid Highlight;
+        }
+        .motion-shortcut .when-ready,
+        .motion-shortcut .when-playing {
+          forced-color-adjust: auto;
+        }
+      }
     </style>
   </head>
   <body>
     <header class="top">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true"
-          ><svg viewBox="0 0 40 40">
-            <path d="M4 15h32" stroke="#fff" stroke-width="2" fill="none" />
-            <path d="M5 15q7 15 15 0 8 15 15 0" fill="none" stroke="#98e1cb" stroke-width="2.2" />
-            <path d="m6 23-2.5 4h5zm14 0-2.5 4h5zm14 0-2.5 4h5z" fill="#fff" /></svg></span
-        ><span>连续梁虚拟实验室</span>
+      <div class="top-identity">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"
+            ><svg viewBox="0 0 40 40">
+              <path d="M4 15h32" stroke="#fff" stroke-width="2" fill="none" />
+              <path d="M5 15q7 15 15 0 8 15 15 0" fill="none" stroke="#98e1cb" stroke-width="2.2" />
+              <path d="m6 23-2.5 4h5zm14 0-2.5 4h5zm14 0-2.5 4h5z" fill="#fff" /></svg></span
+          ><span>连续梁虚拟实验室</span>
+        </div>
+        <button type="button" class="guide-entry" data-action="guide" id="guide-entry" aria-haspopup="dialog">
+          <i data-icon="compass"></i>使用指南
+        </button>
       </div>
       <nav aria-label="工程操作">
         <button data-action="new" class="light" type="button"><i data-icon="blank"></i>空白画布</button>
@@ -1273,17 +2191,29 @@
           </div>
           <p id="model-summary" class="muted"></p>
         </div>
-        <div class="scenario">
-          <label for="preset">实验工况</label
-          ><select id="preset" aria-label="切换实验工况">
-            <option value="custom" hidden>自建工况</option>
-            <option value="mixed">三跨混合荷载</option>
-            <option value="two">两跨满布均布荷载</option>
-            <option value="hinge">两跨梁中间内铰</option>
-            <option value="three">三跨满布均布荷载</option>
-            <option value="single">简支梁跨中集中力</option>
-            <option value="overhang">悬挑梁端部受力</option>
-          </select>
+        <div class="work-actions">
+          <div class="scenario">
+            <label for="preset">实验工况</label
+            ><select id="preset" aria-label="切换实验工况">
+              <option value="custom" hidden>自建工况</option>
+              <option value="mixed">三跨混合荷载</option>
+              <option value="two">两跨满布均布荷载</option>
+              <option value="hinge">两跨梁中间内铰</option>
+              <option value="three">三跨满布均布荷载</option>
+              <option value="single">简支梁跨中集中力</option>
+              <option value="overhang">悬挑梁端部受力</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            class="motion-shortcut"
+            data-action="launchAnimation"
+            id="motion-shortcut"
+            aria-pressed="false"
+          >
+            <i class="when-ready" data-icon="play"></i><i class="when-playing" data-icon="pause"></i
+            ><span>播放变形动画</span>
+          </button>
         </div>
       </div>
       <div class="mobile-tools">
@@ -1382,7 +2312,7 @@
     <div id="toast" role="status" aria-live="polite"></div>
     <dialog id="modal" aria-labelledby="modal-title">
       <div class="dialog-head">
-        <h2 id="modal-title"></h2>
+        <h2 id="modal-title" tabindex="-1"></h2>
         <button class="icon-btn" data-action="closeModal" aria-label="关闭对话框">
           <i data-icon="close"></i>
         </button>
@@ -2250,10 +3180,10 @@
         udl: '均布荷载',
       };
       const toolGroups = [
-        ['操作', ['select', 'pan']],
-        ['结构', ['member', 'node', 'hinge', 'join']],
-        ['支座', ['pin', 'roller', 'fixed']],
-        ['荷载', ['force', 'couple', 'udl']],
+        ['navigate', '操作', ['select', 'pan']],
+        ['model', '结构', ['member', 'node', 'hinge', 'join']],
+        ['support', '支座', ['pin', 'roller', 'fixed']],
+        ['load', '荷载', ['force', 'couple', 'udl']],
       ];
       const hints = {
         select: '点选对象编辑属性，拖动节点、支座或荷载。',
@@ -2270,6 +3200,11 @@
         udl: '在同一根杆上拖出受载区间，也可依次点选两端。',
       };
       const icons = {
+        compass: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z',
+        play: 'm8 4.7 11.5 7.3L8 19.3z',
+        pause: 'M8 5v14M16 5v14',
+        wave: 'M2 13h20M2 13c3 8 7 8 10 0s7-8 10 0',
+        loadmark: 'M12 2v13m-5-5 5 6 5-6M3 20h18',
         plus: 'M12 5v14M5 12h14',
         minus: 'M5 12h14',
         blank: 'M6 3h8l4 4v14H6z M14 3v5h4',
@@ -2327,8 +3262,8 @@
       function renderPalette() {
         $('palette').innerHTML = toolGroups
           .map(
-            ([name, tools]) =>
-              `<div class="tool-group"><h3>${name}</h3><div class="tiles">${tools.map((t) => `<button class="tile${t === tool ? ' active' : ''}" data-tool="${t}" draggable="${!['select', 'pan', 'join'].includes(t)}" aria-pressed="${t === tool}" title="${hints[t]}">${toolIcon(t)}<span>${typeNames[t]}</span></button>`).join('')}</div></div>`
+            ([family, name, tools]) =>
+              `<div class="tool-group" data-family="${family}"><h3>${name}</h3><div class="tiles">${tools.map((t) => `<button class="tile${t === tool ? ' active' : ''}" data-tool="${t}" draggable="${!['select', 'pan', 'join'].includes(t)}" aria-pressed="${t === tool}" title="${hints[t]}">${toolIcon(t)}<span>${typeNames[t]}</span></button>`).join('')}</div></div>`
           )
           .join('');
       }
@@ -2513,15 +3448,22 @@
         closePanels();
         renderAll();
       }
-      function dialog(title, html) {
+      function dialog(title, html, variant = '') {
         const d = $('modal');
+        d.classList.toggle('welcome-modal', variant === 'welcome');
+        if (variant === 'welcome') d.setAttribute('aria-describedby', 'guide-intro');
+        else d.removeAttribute('aria-describedby');
         $('modal-title').textContent = title;
         $('modal-body').innerHTML = html;
         loadIcons($('modal-body'));
         if (!d.open) d.showModal();
       }
       function closeDialog() {
-        if ($('modal').open) $('modal').close();
+        const d = $('modal');
+        if (!d.open) return;
+        const guide = d.classList.contains('welcome-modal');
+        d.close();
+        if (guide) $('guide-entry').focus({ preventScroll: true });
       }
       function closePanels() {
         $('tool-panel').classList.remove('open');
@@ -2568,6 +3510,7 @@
         return stops.slice(1).map((b, i) => ({ a: stops[i], b }));
       }
       function renderHeader() {
+        syncMotionShortcut();
         $('project-title').textContent = project.name;
         const status = $('solve-status');
         status.className = solution && !solution.warnings.length ? '' : 'warn';
@@ -3382,10 +4325,32 @@
         if (k === 'D' && metric === 'D' && !isRef && $('gain-auto'))
           $('gain-auto').textContent = '自动 ×' + gain;
       }
+      function animationControls() {
+        const settings = `<div class="motion-settings"><label>显示方式<select id="animation-mode"><option value="static"${!animation ? ' selected' : ''}>静态结果</option><option value="animated"${animation ? ' selected' : ''}>变形动画</option></select></label>
+    <label>变形倍率<select id="gain"><option id="gain-auto" value="auto">自动</option><option value="1">×1</option><option value="100">×100</option><option value="250">×250</option></select></label>
+    ${animation ? '' : '<button type="button" class="inline-play" data-action="launchAnimation">播放动画</button>'}</div>`;
+        const transport = animation
+          ? `<div class="motion-transport"><button type="button" data-action="play" class="primary" id="play-button">播放</button>
+    <button type="button" data-action="restart" class="motion-restart">回到起点</button>
+    <label class="progress-caption" for="stage-range">荷载进度</label><input type="range" id="stage-range" aria-label="荷载进度" min="0" max="100" step=".1" value="${progress * 100}">
+    <output id="stage-percent" for="stage-range" aria-live="off"></output><label class="rate-label">倍速<select id="rate" aria-label="播放速度"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select></label></div>`
+          : '';
+        return `<div class="animation-controls">${settings}${transport}</div>`;
+      }
       function renderResults() {
         $('result-tabs').innerHTML = Object.entries(metrics)
-          .map(([k, [name]]) => `<button data-metric="${k}" aria-pressed="${k === metric}">${name}</button>`)
+          .map(([k, [name]]) => {
+            const caption = k === 'D' ? '变形与动画' : name;
+            const label =
+              k === 'D'
+                ? '<i data-icon="wave"></i>变形与动画'
+                : k === 'R'
+                  ? '反力'
+                  : `${name.split(' ')[0]} <b class="metric-code">${k}</b>`;
+            return `<button data-metric="${k}" aria-label="${caption}" aria-pressed="${k === metric}">${label}</button>`;
+          })
           .join('');
+        loadIcons($('result-tabs'));
         document.querySelector('[data-action=reference]').disabled = !solution;
         $('ref-title').textContent = reference ? '更新参考' : '保存参考';
         document.querySelector('[data-action=clearReference]').hidden = !reference;
@@ -3410,8 +4375,7 @@
         if (metric === 'R') {
           body = `<div class="table-wrap" id="reactions"></div>`;
         } else {
-          if (metric === 'D')
-            body += `<div class="animation-controls"><label>显示<select id="animation-mode"><option value="static"${!animation ? ' selected' : ''}>静态结果</option><option value="animated"${animation ? ' selected' : ''}>变形动画</option></select></label><label>倍率<select id="gain"><option id="gain-auto" value="auto">自动</option><option value="1">×1</option><option value="100">×100</option><option value="250">×250</option></select></label>${animation ? `<button data-action="play" class="primary" id="play-button">播放</button><button data-action="restart">归零</button><input type="range" id="stage-range" aria-label="荷载进度" min="0" max="100" step=".1" value="${progress * 100}"><output id="stage-percent"></output><select id="rate" aria-label="播放速度"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select>` : ''}</div>`;
+          if (metric === 'D') body += animationControls();
           body += `<div class="result-box"><div class="chart-meta"><span class="chart-key"><b class="key-line" style="color:${metrics[metric][2]}"></b>${metric === 'D' ? '变形实线 · 原轴虚线' : metrics[metric][0] + ' / ' + unit + (metric === 'M' ? ' · 受拉侧作图' : '')}</span>${comp ? `<span class="chart-key"><b class="key-line ref"></b>${paired ? '并排参考' : '参考虚线'} · ${escapeHTML(reference.name)}</span>` : ''}</div><div class="${paired ? 'chart-pair' : ''}">${plot('plot-current', paired ? '当前工况' : '')}${paired ? plot('plot-reference', '参考工况') : ''}</div></div>`;
         }
         body += `<div class="measure"><label>量测杆<select id="probe-member">${project.members.map((e) => `<option value="${e.id}"${probe.member === e.id ? ' selected' : ''}>${e.id} · ${e.a}–${e.b}</option>`).join('')}</select></label><label>${solution.chain ? '全局 x' : '沿杆 s'} <input type="number" step="any" id="probe-at" aria-label="量测坐标"> m</label>${metric !== 'R' ? '<button class="small" data-action="peak">定位极值</button>' : ''}<span class="err" id="probe-error" role="status"></span></div><div id="readings" class="readings"></div>`;
@@ -3458,6 +4422,7 @@
         );
       }
       function renderResultDrawing() {
+        syncMotionShortcut();
         if (!solution) return;
         if (metric === 'R' && $('reactions'))
           $('reactions').innerHTML =
@@ -3511,7 +4476,10 @@
           }
         }
         $('readings').innerHTML = info
-          .map(([k, v]) => `<span class="reading"><span>${k}</span><b>${v}</b></span>`)
+          .map(
+            ([k, v], i) =>
+              `<span class="reading" data-reading="${['N', 'V', 'M', 'D'][i] || 'other'}"><span>${k}</span><b>${v}</b></span>`
+          )
           .join('');
         if ($('stage-range')) {
           $('stage-range').value = progress * 100;
@@ -4600,6 +5568,10 @@
         ['定稿核查', '很好。最后再检查一遍整个方案，保证没有遗漏的问题'],
         ['正式开发', '现在开始写代码正式把这个系统做出来'],
         ['继续开发', '继续做任务吧。'],
+        [
+          '使用指南与界面改进',
+          '我想加一个打开网站弹出的一个功能说明。 把我这个平台的一些亮点直接告诉用户，这样他们才能在体验的时候主动去发现。 然后你把UI界面里的一些各个功能啊，给它用不同的颜色、字体。你现在这个界面我觉得区分度不够，不同的功能板块。就是用户用起来，刚打开的时候可能很蒙，不会使用这个网站，包括动态演示的功能，一般不好发现的，其实。',
+        ],
       ];
     </script>
     <script id="numerical-verification">
@@ -4687,6 +5659,188 @@
           '基准算例自检',
           `<div class="doc-block"><h3>${count} / ${rows.length} 项通过</h3><p>用当前页面的求解器重新计算。各测试使用独立副本，当前工程保留。</p></div><div class="table-wrap"><table class="data-table"><thead><tr><th>算例 / 校核量</th><th>参考</th><th>实算</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${escapeHTML(r.name)}<br><small>${escapeHTML(r.quantity)} ${r.unit || ''}</small></td><td>${typeof r.target === 'number' ? nums(r.target, 3, true) : r.target}</td><td>${r.ok ? '✓' : '×'} ${r.error ? escapeHTML(r.error) : nums(r.value, 3, true)}</td></tr>`).join('')}</tbody></table></div>`
         );
+      }
+    </script>
+    <script id="visitor-guide">
+      'use strict';
+
+      // The guide changes the view only in response to an explicit visitor action.
+      const guidePreferenceKey = 'continuous-beam-lab.guide.hidden.v1';
+      let canRememberGuide = true;
+      function guideHidden() {
+        if (canRememberGuide)
+          try {
+            return localStorage.getItem(guidePreferenceKey) === '1';
+          } catch {
+            canRememberGuide = false;
+          }
+        return false;
+      }
+      function preferenceMarkup() {
+        const checked = guideHidden();
+        return canRememberGuide
+          ? `<label><input type="checkbox" id="guide-hide"${checked ? ' checked' : ''}>下次不自动显示</label>`
+          : '<span class="guide-pref-note">可从顶栏随时重开指南。</span>';
+      }
+      function rememberGuide(hidden) {
+        try {
+          if (hidden) localStorage.setItem(guidePreferenceKey, '1');
+          else localStorage.removeItem(guidePreferenceKey);
+        } catch {
+          canRememberGuide = false;
+          $('guide-preference').innerHTML =
+            '<span class="guide-pref-note">此浏览器无法保存偏好，仍可直接进入。</span>';
+        }
+      }
+
+      function syncMotionShortcut() {
+        const button = $('motion-shortcut');
+        const active = metric === 'D' && animation;
+        let label = '播放变形动画';
+        if (active && playing) label = '暂停变形动画';
+        else if (active && progress >= 1) label = '重播变形动画';
+        else if (active && progress > 0) label = '继续变形动画';
+        const text = button.querySelector('span');
+        if (text.textContent !== label) text.textContent = label;
+        const pressed = String(active && playing);
+        if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+        const disabled = !solution;
+        if (button.disabled !== disabled) button.disabled = disabled;
+        const title = solution
+          ? '观察当前模型随荷载逐步施加的变形'
+          : '添加杆件和有效支座，模型求解后即可播放';
+        if (button.title !== title) button.title = title;
+      }
+
+      let guideFigureMarkup = '';
+      function guideFigure() {
+        if (guideFigureMarkup) return guideFigureMarkup;
+        const sample = Lab.solve(Lab.preset('mixed')),
+          left = 20,
+          right = 286,
+          y = 52;
+        const X = (x) => left + ((right - left) * x) / 18;
+        const amplitude = Math.max(
+          ...[...sample.bars.values()].flatMap((b) => b.samples.flat().map((p) => Math.abs(p.uy)))
+        );
+        const pixelsPerMetre = amplitude > 0 ? 23 / amplitude : 0;
+        const shapes = [];
+        for (const b of sample.bars.values()) {
+          for (const line of b.samples) {
+            const pts = line.map((p) => {
+              const x = b.a.x + (b.b.x - b.a.x) * p.t;
+              return xy(X(x), y - p.uy * pixelsPerMetre);
+            });
+            shapes.push(pathSVG('M' + pts.join('L'), '#e3c6ff', 3.2));
+          }
+        }
+        let supports = '';
+        for (const [i, x] of [0, 6, 12, 18].entries()) {
+          const xx = X(x),
+            foot = i ? y + 20 : y + 15;
+          supports += `<path d="M${xy(xx, y + 2)}l-6,10h12Z" fill="#ece2fb" stroke="#d9c8eb"/>`;
+          if (i)
+            supports += dotSVG(xx - 3.6, y + 15, 1.8, '#e2d8f0') + dotSVG(xx + 3.6, y + 15, 1.8, '#e2d8f0');
+          supports += pathSVG(`M${xy(xx - 9, foot)}h18`, '#cec0dc', 1.3);
+          supports += `<text x="${px(xx)}" y="${y + 39}" text-anchor="middle" fill="#ecdef6" font-size="11">${'ABCD'[i]}</text>`;
+        }
+        guideFigureMarkup = `<figure class="guide-figure"><svg viewBox="0 0 306 96" role="img" aria-label="三跨混合荷载示例的原梁轴与满载挠曲线，挠曲线已放大">
+    ${pathSVG(`M${xy(left, y)}H${right}`, '#bcafcc', 1.6, 'stroke-dasharray="5 4"')}
+    ${supports}${shapes.join('')}${arrowSVG(X(3), 14, X(3), y - 4, '#ffcc8e', 2, 7)}
+    ${coupleSVG(X(9), y, 11, true, '#f8bbec', 2)}</svg>
+    <figcaption><span>三跨示例</span><span class="sketch-key original">原梁轴</span><span class="sketch-key deformed">满载形态</span></figcaption></figure>`;
+        return guideFigureMarkup;
+      }
+      function guideChoice(kind, action, icon, title, description, disabled = false) {
+        return `<button class="guide-choice ${kind}" type="button" data-action="${action}"${disabled ? ' disabled' : ''}>
+    <span class="choice-head"><i data-icon="${icon}"></i><strong>${title}</strong></span><span class="choice-copy">${description}</span></button>`;
+      }
+      function showGuide() {
+        if (playing) {
+          stopPlayback();
+          renderResultDrawing();
+        }
+        closePanels();
+        const ready = !!solution;
+        const intro = ready
+          ? presetKey === 'mixed'
+            ? '已打开三跨连续梁示例。可以先播放动画，再拖动图中的力箭头，观察内力和变形如何变化。'
+            : '当前模型已求解。可以先看变形，也可以点选截面读数，比较改动前后的结果。'
+          : '当前是建模草图。先连接杆件、放好支座，求解后就能观察变形和读数。';
+        const heroCopy = ready
+          ? '把荷载从 0% 加到 100%，看梁逐渐弯曲。暂停或拖动进度条，就能读取当时的真实位移。'
+          : '结构可以求解后，这里会按荷载进度播放杆件的变形过程。';
+        const html = `<div class="guide-scroll"><p id="guide-intro">${intro}</p>
+    <section class="guide-feature"><div class="guide-feature-copy"><h3>观察杆件逐步变形</h3><p>${heroCopy}</p>
+      <button type="button" class="guide-play" data-action="guideAnimate"${ready ? '' : ' disabled'}><i data-icon="play"></i>播放变形动画</button></div>
+      ${guideFigure()}</section>
+    <div class="guide-choices">
+      ${guideChoice('build', 'guideBuild', 'structure', '搭建多跨梁', '设置跨数与跨长，也可从空白画布拖入杆件、支座和内铰。')}
+      ${guideChoice('load', 'guideLoad', 'loadmark', '试放集中力', '点杆件施力，拖动箭头看剪力变化。还可选力偶和均布荷载。', !project.nodes.length)}
+      ${guideChoice('result', 'guideResults', 'chart', '读图与对比', '点弯矩图量测截面。保存参考工况后，再改荷载即可比较。', !ready)}
+    </div>
+    <details class="guide-more"><summary>课堂投影与算例自检</summary><div>
+      <button type="button" data-action="guideProject"><i data-icon="screen"></i>${projecting ? '退出投影' : '进入投影模式'}</button>
+      <button type="button" data-action="guideChecks"><i data-icon="checkcircle"></i>运行 14 项自检</button>
+    </div></details></div>
+    <footer class="guide-footer"><div id="guide-preference">${preferenceMarkup()}</div><button type="button" data-action="closeModal" class="guide-enter">直接进入工作台</button></footer>`;
+        dialog('实验室使用指南', html, 'welcome');
+        $('modal-title').insertAdjacentHTML(
+          'afterbegin',
+          `<span class="guide-header-symbol" aria-hidden="true">${iconMarkup('compass')}</span>`
+        );
+        $('modal-title').focus({ preventScroll: true });
+      }
+      function focusArea(element) {
+        if (!element) return;
+        if (matchMedia('(max-width: 960px)').matches)
+          element.scrollIntoView({ block: 'start', behavior: 'auto' });
+      }
+      function openMotion(fromGuide = false) {
+        if (!solution) {
+          notify('模型求解后即可播放变形动画。');
+          return;
+        }
+        if (fromGuide) closeDialog();
+        closePanels();
+        const wasPlaying = playing && metric === 'D' && animation;
+        if (metric !== 'D' || !animation) {
+          metric = 'D';
+          animation = true;
+          resetStage();
+          renderAll();
+        }
+        playAnimation();
+        syncMotionShortcut();
+        if (!wasPlaying) {
+          focusArea(document.querySelector('.result-panel'));
+          if (fromGuide) $('play-button')?.focus({ preventScroll: true });
+        }
+      }
+      function guideBuild() {
+        closeDialog();
+        if (projecting) setProjection(false);
+        openGenerator();
+        $('generate-form')?.querySelector('input')?.focus({ preventScroll: true });
+      }
+      function guideLoad() {
+        closeDialog();
+        if (projecting) setProjection(false);
+        metric = 'V';
+        resetStage();
+        selectTool('force');
+        focusArea(document.querySelector('.geometry-panel'));
+        $('canvas').focus({ preventScroll: true });
+        notify('点选杆件或节点放置集中力，也可在属性里精确输入。');
+      }
+      function guideResults() {
+        if (!solution) return;
+        closeDialog();
+        metric = 'M';
+        resetStage();
+        renderAll();
+        focusArea(document.querySelector('.result-panel'));
+        document.querySelector('[data-metric=M]')?.focus({ preventScroll: true });
       }
     </script>
     <script id="application">
@@ -4834,7 +5988,7 @@
         dialog(
           '作业说明',
           `<div class="doc-block"><h3>结构力学课程作业</h3><p>选题为连续梁。默认模型由三根 6 m 梁构成，第一跨跨中向下 20 kN，第二跨跨中施加逆时针 12 kN·m 力偶。当前 HTML 内嵌建模、求解与显示，可断网打开。</p></div>
-  <div class="doc-block"><h3>AI 平台与使用过程</h3><p>2026 年 11 月 30 日使用 ChatGPT（Codex）解读题图、制订方案、实现求解器和编辑器、核对算例及测试浏览器交互。首轮输入附课程题图。</p></div>
+  <div class="doc-block"><h3>AI 平台与使用过程</h3><p>2026 年 11 月 30 日至 12 月 1 日使用 ChatGPT（Codex）解读题图、制订方案，完成求解器、编辑器、交互引导和算例校核。首轮输入附课程题图。</p></div>
   <div class="doc-block"><h3>实际使用的提示词原文</h3>${prompts}</div>
   <div class="doc-block"><h3>本机验收记录</h3><p>在 Windows、Intel Core i5-10300H、Chrome 158 与 Edge 158 上分别断网验收。从空白画布搭建三跨，核对加力、力偶、动画、撤销以及工程存取。两个浏览器各对照独立刚度解验证 40 个截面、四档荷载，共 160 组读数。</p><p>在 20 跨、40 项荷载模型上，各连续拖动 30 次，从松手至新图绘出的 30 次测量均在 150 ms 内。此记录反映本机环境。</p></div>
   <div class="doc-block"><h3>符号与模型约定</h3><p>全局 x 向右、y 向上，逆时针力偶为正。梁杆轴力拉为正，水平梁的正弯矩画在下侧。N、V、M 在间断截面显示两侧极限。支座反力沿全局坐标列出，理想双向支承允许负反力。</p><p>线弹性、小变形、零支座沉降。每根杆内 EA、EI 为常数。均布荷载按实际杆长计算，自重可作为单独的均布荷载输入。变形动画以同一比例逐步施加当前全部外载，进度表示静力荷载百分比。</p></div>
@@ -4933,6 +6087,24 @@
         renderResultDrawing();
       }
       const actions = {
+        guide: showGuide,
+        guideAnimate() {
+          openMotion(true);
+        },
+        launchAnimation() {
+          openMotion();
+        },
+        guideBuild,
+        guideLoad,
+        guideResults,
+        guideProject() {
+          closeDialog();
+          setProjection(!projecting);
+        },
+        guideChecks() {
+          closeDialog();
+          showBenchmarks();
+        },
         benchmarks: showBenchmarks,
         focusIssue() {
           const n = geo.nodes.get(problemNode);
@@ -5175,6 +6347,9 @@
         if (form && ['host', 'positionUnit', 'components', 'supportType'].includes(target.name))
           formChange(form, target);
         switch (target.id) {
+          case 'guide-hide':
+            rememberGuide(target.checked);
+            break;
           case 'import-input':
             importModel(target);
             break;
@@ -5329,6 +6504,10 @@
         }
       });
       $('drawer-back').addEventListener('click', closePanels);
+      $('modal').addEventListener('cancel', (event) => {
+        event.preventDefault();
+        closeDialog();
+      });
       $('result-content').addEventListener('pointermove', (e) => {
         if (followProbe && e.pointerType === 'mouse') probeFromChart(e);
       });
@@ -5358,6 +6537,7 @@
       bindCanvas();
       renderAll();
       loadIcons();
+      if (!guideHidden()) showGuide();
     </script>
   </body>
 </html>
